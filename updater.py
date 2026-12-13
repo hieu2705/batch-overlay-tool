@@ -17,7 +17,7 @@ import zipfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-CURRENT_VERSION = '5.16'
+CURRENT_VERSION = '5.17'
 REPOSITORY = 'hieu2705/batch-overlay-tool'
 RELEASES = f'https://github.com/{REPOSITORY}/releases'
 ASSET = 'BatchOverlayTool-Windows-x64.zip'

@@ -13,11 +13,16 @@
 
 ## Cập nhật phần mềm
 
-Từ v5.16, bấm **Cập nhật phần mềm** trên thanh phía trên. Cửa sổ hiển thị bản hiện tại, bản trên GitHub, dung lượng và ghi chú. Bạn có thể tải, hủy hoặc kiểm tra lại. Khi đã tải xong và không còn render, bấm **Cài cập nhật** rồi xác nhận.
+Từ v5.17, mỗi lần mở tool sẽ có một lần kiểm tra GitHub chạy ngầm. Chỉ khi có bản mới đã xác minh, tool mới hiện thông báo kèm dung lượng và ghi chú thay đổi.
+
+- **Cập nhật ngay** sẽ tải, kiểm tra, cài và mở lại tool. Có thể bấm **Hủy** trong lúc chờ. Nếu tool vẫn đang render khi tải xong, hãy bấm **Cài cập nhật** sau khi render kết thúc.
+- **Để sau** sẽ đóng thông báo cho lần mở này. Bạn vẫn có thể bấm **Cập nhật phần mềm** trên thanh trên để kiểm tra lại. Nếu mất mạng, tool vẫn mở và render bình thường.
+
+Người đang dùng v5.16 bấm **Cập nhật phần mềm** → **Tải cập nhật** → **Cài cập nhật** để nâng cấp lần đầu.
 
 Tool kiểm tra chữ ký Ed25519 của thông tin phát hành và SHA-256 của tệp ZIP. Bản mới được giải nén ở thư mục riêng trong `%LOCALAPPDATA%\Programs`, tự kiểm tra khởi động rồi nhận bản sao hàng đợi, cấu hình và bộ thông số. Dùng lối tắt Desktop để mở bản mới. Có thể mở lại EXE cũ khi cần. Nếu dùng bản trước v5.16, bạn cần tải thủ công lần đầu.
 
-Khi chia sẻ, hãy gửi [trang tải](https://github.com/hieu2705/batch-overlay-tool/releases/latest). Thư mục đã chạy có thể chứa đường dẫn video và thiết lập cá nhân. Tính năng cập nhật chỉ kết nối GitHub khi bạn yêu cầu, không gửi video hoặc hàng đợi lên dịch vụ.
+Khi chia sẻ, hãy gửi [trang tải](https://github.com/hieu2705/batch-overlay-tool/releases/latest). Thư mục đã chạy có thể chứa đường dẫn video và thiết lập cá nhân. Khi kiểm tra, tool đọc tệp thông tin phiên bản từ GitHub và gửi phiên bản hiện tại trong tiêu đề HTTP. Video, hàng đợi và cấu hình vẫn ở trên máy.
 
 ## Chạy mã nguồn
 

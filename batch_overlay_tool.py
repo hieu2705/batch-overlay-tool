@@ -1764,11 +1764,13 @@ if tk is not None:
             self.build_ui()
             self.apply_theme(self.theme)
             self.protocol("WM_DELETE_WINDOW", self.on_close)
-            self.after(60, self.poll)
+            self._closing = False
+            self._poll_timer = self.after(60, self.poll)
             self._loading_folder_settings = False
             self.refresh_queue()
             self.reload_dirs()
             threading.Thread(target=self.detect_thread, daemon=True).start()
+            update_ui.schedule_startup_check(self)
 
         def commit_presets(self, presets, selected):
             if self.preset_error:
@@ -1921,12 +1923,15 @@ if tk is not None:
             self.ui_q.put(fn)
 
         def poll(self):
+            self._poll_timer = None
             try:
-                while True:
+                while not self._closing:
                     self.ui_q.get_nowait()()
             except queue.Empty:
                 pass
-            self.after(60, self.poll)
+            # A completed update may have closed this window from a queued callback.
+            if not self._closing:
+                self._poll_timer = self.after(60, self.poll)
 
         def log(self, msg):
             def f():
@@ -4176,6 +4181,9 @@ if tk is not None:
             self.cfg['theme'] = self.theme
             save_config(self.cfg)
             self.stop_render()
+            self._closing = True
+            if self._poll_timer is not None:
+                self.after_cancel(self._poll_timer)
             self.destroy()
 
 

@@ -7,7 +7,54 @@ from tkinter import messagebox, ttk
 import updater
 
 
+def schedule_startup_check(app):
+    """Check once after the main window opens. Tk only runs on the main thread."""
+    if getattr(app, '_startup_update', None) is not None:
+        return
+    event = app._startup_update = threading.Event()
+
+    def check():
+        try:
+            release = updater.check_release(event)
+        except updater.UpdateCancelled:
+            return
+        except Exception as exc:
+            if not event.is_set():
+                app.log(f'Không kiểm tra được cập nhật khi mở tool. {exc}')
+            return
+        if release.is_newer and not event.is_set():
+            app.post(lambda: None if event.is_set() else _offer_update(app, release))
+
+    def begin():
+        app._startup_timer = None
+        if not event.is_set():
+            try:
+                threading.Thread(target=check, daemon=True).start()
+            except RuntimeError as exc:
+                app.log(f'Không thể bắt đầu kiểm tra cập nhật. {exc}')
+
+    app._startup_timer = app.after(1200, begin)
+
+
+def _cancel_startup(app):
+    timer = getattr(app, '_startup_timer', None)
+    if timer is not None:
+        app.after_cancel(timer)
+        app._startup_timer = None
+    event = getattr(app, '_startup_update', None)
+    if event is not None:
+        event.set()
+
+
+def _offer_update(app, release):
+    if getattr(app, '_update_window', None) is None:
+        window = app._update_window = UpdateWindow(app, offer=release)
+        window.deiconify()
+        window.lift()
+
+
 def open_updates(app):
+    _cancel_startup(app)
     window = getattr(app, '_update_window', None)
     if window is None or not window.winfo_exists():
         window = app._update_window = UpdateWindow(app)
@@ -17,26 +64,32 @@ def open_updates(app):
 
 
 def stop_updates(app):
+    _cancel_startup(app)
     window = getattr(app, '_update_window', None)
-    if window is not None and window.job:
-        window.cancel_event.set()
+    if window is not None:
+        window.after_cancel(window.watch_id)
+        if window.job:
+            window.cancel_event.set()
 
 
 class UpdateWindow(tk.Toplevel):
-    def __init__(self, app):
+    def __init__(self, app, offer=None):
         super().__init__(app)
         self.withdraw()
         self.app = app
         self.job = self.release = self.archive = None
         self.closing = False
-        self.title('Cập nhật Batch Overlay Tool')
+        self.quick_update = False
+        self.offering = offer is not None
+        heading = f'Đã có Batch Overlay Tool v{offer.version}' if offer else 'Cập nhật Batch Overlay Tool'
+        self.title(heading)
         self.transient(app)
         self.protocol('WM_DELETE_WINDOW', self.close)
         self.bind('<Escape>', lambda event: self.close())
 
         body = ttk.Frame(self, padding=18)
         body.pack(fill='both', expand=True)
-        ttk.Label(body, text='Cập nhật Batch Overlay Tool', font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        ttk.Label(body, text=heading, font=('Segoe UI', 13, 'bold')).pack(anchor='w')
         self.versions = ttk.Label(body, style='Muted.TLabel')
         self.versions.pack(anchor='w', pady=(4, 14))
         self.status = ttk.Label(body, wraplength=540, justify='left')
@@ -55,11 +108,10 @@ class UpdateWindow(tk.Toplevel):
         self.notes.pack(side='left', fill='both', expand=True)
         self.notes.bind('<<ThemeChanged>>', self.style_notes)
         self.style_notes()
-        self.hint = ttk.Label(body, style='Muted.TLabel')
-        self.hint.pack(anchor='w', pady=(0, 8))
+        self.hint = ttk.Label(body, style='Muted.TLabel', wraplength=540, justify='left')
+        self.hint.pack(fill='x', pady=(0, 8))
 
-        actions = ttk.Frame(body)
-        actions.pack(fill='x')
+        actions = self.actions = ttk.Frame(body)
         self.check_btn = ttk.Button(actions, text='Kiểm tra lại', command=lambda: self.start('check'))
         self.download_btn = ttk.Button(actions, text='Tải cập nhật', command=lambda: self.start('download'))
         self.cancel_btn = ttk.Button(actions, text='Hủy', command=self.cancel)
@@ -67,14 +119,37 @@ class UpdateWindow(tk.Toplevel):
         for button in (self.check_btn, self.download_btn, self.cancel_btn, self.install_btn):
             button.pack(side='left', padx=(0, 6))
         ttk.Button(actions, text='Đóng', command=self.close).pack(side='right')
+        if offer:
+            self.show_release(offer)
+            self.status.config(text='Bấm “Cập nhật ngay” để tải, cài và mở lại tool. '
+                               'Thiết lập sẽ được sao chép và lối tắt trên Desktop sẽ mở bản mới.')
+            self.offer_actions = ttk.Frame(body)
+            self.offer_actions.pack(fill='x')
+            self.now_btn = ttk.Button(self.offer_actions, text='Cập nhật ngay', style='Accent.TButton',
+                                      command=self.update_now)
+            self.now_btn.pack(side='left')
+            self.later_btn = ttk.Button(self.offer_actions, text='Để sau', command=self.close)
+            self.later_btn.pack(side='right')
+            self.sync_buttons()
+        else:
+            actions.pack(fill='x')
+            self.start('check')
         self.update_idletasks()
         width, height = self.winfo_reqwidth(), self.winfo_reqheight()
         self.minsize(width, height)
         x = app.winfo_rootx() + (app.winfo_width() - width) // 2
         y = app.winfo_rooty() + (app.winfo_height() - height) // 2
         self.geometry(f'+{max(0, x)}+{max(0, y)}')
-        self.start('check')
         self.watch_render()
+
+    def update_now(self):
+        if self.app.rendering or self.job or not self.offering:
+            return
+        self.offering = False
+        self.offer_actions.destroy()
+        self.actions.pack(fill='x')
+        self.quick_update = True
+        self.start('download')
 
     def style_notes(self, event=None):
         style = self.app.style
@@ -100,13 +175,22 @@ class UpdateWindow(tk.Toplevel):
 
     def sync_buttons(self):
         self.was_rendering = self.app.rendering
+        if self.offering:
+            self.now_btn.config(state='disabled' if self.was_rendering else 'normal')
+            self.hint.config(text='Đang render. Có thể cập nhật sau khi hoàn tất.' if self.was_rendering
+                             else 'Bản cũ được giữ lại. Chọn “Để sau” để tiếp tục làm việc.')
+            return
         available = self.release and self.release.is_newer and not self.job
         self.check_btn.config(state='disabled' if self.job else 'normal')
         self.download_btn.config(state='normal' if available and not self.archive else 'disabled')
         self.install_btn.config(state='normal' if available and self.archive and not self.was_rendering else 'disabled')
         self.cancel_btn.config(state='normal' if self.job and not self.cancel_event.is_set() else 'disabled')
-        self.hint.config(text='Có thể tải trong lúc render. Hãy chờ render xong để cài.'
-                         if self.was_rendering else 'Tool sẽ hỏi trước khi cài và giữ lại phiên bản cũ.')
+        if self.was_rendering:
+            self.hint.config(text='Có thể tải trong lúc render. Hãy chờ render xong để cài.')
+        elif self.quick_update or self.job == 'install':
+            self.hint.config(text='Sau khi kiểm tra xong, tool sẽ mở lại bằng phiên bản mới.')
+        else:
+            self.hint.config(text='Tool sẽ hỏi trước khi cài và giữ lại phiên bản cũ.')
 
     def install(self):
         if self.job or not self.archive or self.app.rendering:
@@ -177,6 +261,7 @@ class UpdateWindow(tk.Toplevel):
 
     def finish(self, result, error):
         job, self.job = self.job, None
+        quick, self.quick_update = self.quick_update, False
         if job == 'install':
             self.app.update_busy = False
         if self.closing:
@@ -194,6 +279,9 @@ class UpdateWindow(tk.Toplevel):
             self.status.config(text='Có bản cập nhật mới.' if result.is_newer else 'Bạn đang dùng phiên bản mới nhất.')
         elif job == 'download':
             self.archive = result
+            if quick and not self.app.rendering:
+                self.start('install')
+                return
             self.progress.config(value=100)
             self.status.config(text='Đã tải và kiểm tra gói cập nhật. Sẵn sàng cài đặt.')
         else:

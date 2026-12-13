@@ -34,6 +34,15 @@ phần còn lại, hoặc đổi thư mục xuất nếu muốn tạo bộ kết
 
 CẬP NHẬT
 
+Từ v5.17, mỗi lần mở tool sẽ tự kiểm tra thông tin phiên bản trên
+GitHub. Nếu có bản mới, bấm “Cập nhật ngay” để tải, cài và mở lại
+tool. Bấm “Để sau” để bỏ qua thông báo cho lần mở này. Tool vẫn
+hoạt động khi mất mạng. Chức năng cập nhật không gửi video, hàng đợi
+hoặc cấu hình của bạn lên GitHub.
+
+Trong khi render, nút “Cập nhật ngay” tạm khóa. Nếu tool còn render
+khi tải xong, hãy bấm “Cài cập nhật” sau khi render kết thúc.
+
 Nhấn “Cập nhật phần mềm” ở thanh trên để xem phiên bản trên GitHub.
 Khi có phiên bản mới, chọn “Tải cập nhật”. Theo dõi tiến độ hoặc bấm
 “Hủy”. Chờ render kết thúc trước khi bấm “Cài cập nhật” và xác nhận.
