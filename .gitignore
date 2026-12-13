@@ -1,0 +1,17 @@
+__pycache__/
+build/
+dist/
+*.spec
+checks/
+*.lnk
+batch_overlay_tool_config.json
+batch_overlay_tool_presets.json
+self-test.json
+*.tmp
+*.key
+*.dpapi
+*.pem
+*.zip
+.env*
+release/
+.venv/

@@ -1,0 +1,57 @@
+BATCH OVERLAY TOOL CHO WINDOWS 64 BIT
+
+DÙNG LẦN ĐẦU
+
+1. Giải nén toàn bộ BatchOverlayTool-Windows-x64.zip vào thư mục có
+   quyền ghi. Mở BatchOverlayTool.exe trong thư mục BatchOverlayTool.
+   Luôn giữ các thư mục _internal, ffmpeg và licenses bên cạnh file EXE.
+2. Trong tab Hàng đợi, thêm thư mục chứa video nguồn. Chọn từng dòng
+   để đặt thư mục nền, hiệu ứng và nơi xuất riêng. Mỗi nguồn cần có
+   video nền. Để trống nơi xuất nếu muốn lưu trong thư mục con output.
+3. Kiểm tra khung xem trước. Thử một nguồn ngắn trước khi chạy cả lô.
+   Nếu máy không hỗ trợ mã hóa GPU, chọn CPU trong tab Render.
+
+CẮT VIDEO VÀ CHỌN THƯ MỤC
+
+Chọn “Tự nhập đầu và cuối”, nhập số giây cần bỏ ở mỗi bên. Có thể
+dùng 1,5 hoặc 1.5. Nhập 0 để giữ nguyên phía đó. Khi tổng thời gian
+cắt bằng hoặc lớn hơn thời lượng video, tool bỏ qua video và ghi lý do.
+
+Nhấp đúp vào ô Cắt đầu hoặc Cắt cuối để sửa một dòng. Nhấn Enter
+để lưu, Esc để hủy. Nếu chỉ giữ 5 giây đầu, cột cuối hiện “Giữ 5s đầu”.
+
+Giữ Ctrl và nhấp từng dòng để thêm hoặc bỏ chọn. Dùng Shift để chọn
+một dải liên tiếp. Khi chọn nhiều dòng, nhập số giây rồi bấm “Áp dụng
+cho N thư mục đã chọn” nếu muốn dùng cùng mức cắt cho nhóm. Để đổi
+cả hàng đợi, bấm “Áp dụng cho tất cả thư mục”. Kiểm tra hai cột trước
+khi render. Các số mới nhập cho nhóm chỉ có hiệu lực sau khi áp dụng.
+
+RENDER N THƯ MỤC ĐÃ CHỌN chỉ chạy các dòng đã chọn lúc bấm nút.
+RENDER HÀNG ĐỢI chạy toàn bộ từ trên xuống. Các lần render giữ nguyên
+mức cắt đã chốt, kể cả khi chuyển vùng chọn trong lúc chạy.
+Dùng Dừng để dừng render. Bật Bỏ qua video đã render xong để tiếp tục
+phần còn lại, hoặc đổi thư mục xuất nếu muốn tạo bộ kết quả mới.
+
+CẬP NHẬT
+
+Nhấn “Cập nhật phần mềm” ở thanh trên để xem phiên bản trên GitHub.
+Khi có phiên bản mới, chọn “Tải cập nhật”. Theo dõi tiến độ hoặc bấm
+“Hủy”. Chờ render kết thúc trước khi bấm “Cài cập nhật” và xác nhận.
+Tool kiểm tra chữ ký, mã SHA-256 và khả năng khởi động trước khi
+chuyển phiên bản. Bản mới được cài riêng trong thư mục Programs của
+người dùng Windows. Hãy dùng lối tắt trên Desktop sau khi cập nhật.
+
+Bản cũ được giữ lại. Nếu cần quay lại, mở file EXE trong thư mục cũ.
+Mỗi bản lưu hàng đợi và bộ thông số riêng cạnh EXE. Khi gửi cho người
+khác, chia sẻ đường dẫn phát hành để họ nhận bản sạch.
+
+https://github.com/hieu2705/batch-overlay-tool/releases/latest
+
+THÀNH PHẦN
+
+Các chương trình FFmpeg và FFprobe đi kèm được chạy riêng. Xem thông
+tin phiên bản, cấu hình biên dịch và giấy phép trong thư mục licenses.
+Các bản dựng và mã nguồn FFmpeg có tại
+https://www.gyan.dev/ffmpeg/builds/
+https://ffmpeg.org/releases/
+https://github.com/GyanD/codexffmpeg/releases
