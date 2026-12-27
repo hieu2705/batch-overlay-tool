@@ -1,6 +1,6 @@
 # Batch Overlay Tool
 
-Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Trong bản v5.23, chế độ **Làm ảnh** tự khử viền xanh khi bạn xóa phông xanh trên lớp hiệu ứng.
+Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.24, chế độ **Làm ảnh** có thể tách phông xanh một lần cho nhiều video dùng chung hiệu ứng trong cùng đợt xuất.
 
 **[Tải bản Windows mới nhất](https://github.com/hieu2705/batch-overlay-tool/releases/latest/download/BatchOverlayTool-Windows-x64.zip)** · [Xem các phiên bản](https://github.com/hieu2705/batch-overlay-tool/releases) · [Hướng dẫn chi tiết](HUONG_DAN.txt)
 
@@ -34,6 +34,12 @@ Trong **Âm thanh & xuất**, chọn **Tự động (ưu tiên GPU)** hoặc **N
 Trong **Chuyển động**, chọn mẫu có sẵn hoặc **Nhập .prfpset…** cho lớp đang chỉnh. Tool hỗ trợ Premiere Motion với Scale và Rotation cố định hoặc có mốc tuyến tính. Cần bật Uniform Scale, giữ Position và Anchor Point ở giữa. Các hiệu ứng khác và plugin Premiere chưa được hỗ trợ.
 
 **Lưu dự án…** tạo tệp `.story.json` chứa thiết lập, đường dẫn và phụ đề. Giữ tệp nguồn tại chỗ để **Mở dự án…** và chỉnh tiếp. Kiểm tra đường dẫn và nội dung phụ đề trước khi chia sẻ dự án.
+
+### Dùng chung hiệu ứng phông xanh
+
+Khi nhiều dòng dùng ảnh nền JPEG (`.jpg`, `.jpeg`) và cùng một video hiệu ứng, bật **Xóa phông xanh** rồi bấm **Áp dụng lớp phủ cho tất cả** nếu muốn dùng cùng thiết lập. Khi xuất bằng NVIDIA NVENC, tool tự dùng lại lớp phủ đã tách phông cho các dòng tương thích. Bản tạm giữ nguyên chất lượng hình ảnh và độ trong suốt của lớp phủ.
+
+Tool lưu bản tạm trong thư mục xuất và tự dọn khi đợt xuất kết thúc. Một video hiệu ứng dài **5 phút ở 1280×720, 30 hình/giây** có thể cần thêm khoảng **4,5 GB** ngoài dung lượng các video thành phẩm. Mức thực tế tùy tệp hiệu ứng. Nếu không đủ chỗ cho bản tạm hoặc thiết lập không tương thích, tool xử lý hiệu ứng riêng cho từng video.
 
 ## Cập nhật phần mềm
 

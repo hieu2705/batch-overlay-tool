@@ -146,7 +146,8 @@ def save_json(p, path):
 @functools.lru_cache(maxsize=256)
 def _probe(binary, path, mtime, size):
     cmd = [binary, '-v', 'error', '-protocol_whitelist', 'file,pipe',
-           '-show_entries', 'stream=codec_type,width,height,duration,start_time,nb_frames,'
+           '-show_entries', 'stream=codec_type,codec_name,pix_fmt,color_range,color_space,'
+           'width,height,duration,start_time,nb_frames,'
            'avg_frame_rate,r_frame_rate:stream_side_data=rotation:format=duration',
            '-of', 'json', path]
     proc = subprocess.run(cmd, capture_output=True, timeout=18, creationflags=NOWIN)
@@ -201,7 +202,8 @@ def _green_effect(layer):
     return layer['kind'] == 'effect' and layer['key'].upper() == '#00FF00'
 
 
-def _visual(layer, info, w, h, fps, local, delay, length, still, motion, gpu_rotate=False, plan=None):
+def _visual(layer, info, w, h, fps, local, delay, length, still, motion, gpu_rotate=False, plan=None,
+            *, cache_jpeg=False):
     crop, (cw, ch) = _geometry(layer, info, w, h)
     chain = []
     green_fx = _green_effect(layer)
@@ -222,7 +224,10 @@ def _visual(layer, info, w, h, fps, local, delay, length, still, motion, gpu_rot
             # Key on the original color. Neutralize excess green in the foreground
             # before compositing, keeping light flakes bright and alpha unchanged.
             chain.append('despill=type=green:mix=0.5:red=0.9:green=-0.1:blue=0.9:alpha=0')
-        chain.append('format=yuva444p')
+        # A standalone keying graph must negotiate the same YUV conversion as
+        # the full-range JPEG underneath this overlay in the normal compositor.
+        chain.append('format=pix_fmts=yuva444p:color_ranges=pc:color_spaces=bt470bg'
+                     if cache_jpeg else 'format=yuva444p')
     if layer['brightness'] or layer['contrast'] != 100 or layer['saturation'] != 100:
         chain.append(f"eq=brightness={layer['brightness']/100}:contrast={layer['contrast']/100}:"
                      f"saturation={layer['saturation']/100}")
@@ -278,7 +283,7 @@ def _input(cmd, path, seek=0, loop=False):
 
 
 def _command(p, ffmpeg, ffprobe, work, at, length, size, fps, audio, stop,
-             speedup=False, report=None):
+             speedup=False, report=None, prepared_fx=None):
     validate(p)
     w, h = size
     source = probe(ffprobe, p['source']) if p['source'] else {}
@@ -347,13 +352,20 @@ def _command(p, ffmpeg, ffprobe, work, at, length, size, fps, audio, stop,
         if not still and single_frame and info['dur']:
             seek = min(seek, max(0, info['dur'] - 1 / p['fps']))
         reuse = 0
-        if (speedup and loop and not fx_cycle and _green_effect(layer) and
+        cached = (speedup and audio and not at and not seek and prepared_fx is not None and
+                  prepared_fx.matches(layer, size, fps))
+        if (not cached and speedup and loop and not fx_cycle and _green_effect(layer) and
                 not (seek or delay or layer['motion'] or layer['angle'])):
             reuse = accel.effect_cycle(info.get('video', {}), fps, _geometry(layer, info, w, h)[1], span)
-        _input(cmd, path, 0 if loop else seek, loop=loop and not reuse)
-        chain = _visual(layer, info, w, h, fps, local, delay, span,
-                        still or single_frame, motions.get(layer['motion']), spin and layer is photo,
-                        plan if layer is photo else None)
+        if cached:
+            _input(cmd, prepared_fx.path, loop=span >= prepared_fx.duration)
+            chain = (f'setparams=range=pc:colorspace=bt470bg,format=yuva444p,'
+                     f'settb=1/{fps},setpts=N,trim=duration={span:.6f}')
+        else:
+            _input(cmd, path, 0 if loop else seek, loop=loop and not reuse)
+            chain = _visual(layer, info, w, h, fps, local, delay, span,
+                            still or single_frame, motions.get(layer['motion']), spin and layer is photo,
+                            plan if layer is photo else None)
         if loop and seek:
             chain = f'trim=start={seek:.7f},setpts=PTS-STARTPTS,' + chain
         if reuse:
@@ -397,11 +409,20 @@ def _command(p, ffmpeg, ffprobe, work, at, length, size, fps, audio, stop,
 
 
 def run(project, ffmpeg, ffprobe, cancel_event, *, output=None, at=0.0, frame=None,
-        size=None, seconds=None, codec=None, progress=None, report=None):
+        size=None, seconds=None, codec=None, progress=None, report=None, prepared_fx=None):
     """Stream preview frames or publish a complete MP4 only after FFmpeg succeeds."""
     kwargs = dict(output=output, at=at, frame=frame, size=size, seconds=seconds,
                   codec=codec, progress=progress, report=report)
     if output is not None and codec and 'h264_nvenc' in codec:
+        if prepared_fx is not None:
+            try:
+                return _render(project, ffmpeg, ffprobe, cancel_event, speedup=True,
+                               prepared_fx=prepared_fx, **kwargs)
+            except RuntimeError as exc:
+                if cancel_event.is_set():
+                    raise Cancelled() from exc
+                if report:
+                    report(f'Không dùng được hiệu ứng tạm, đang dựng lại từ tệp gốc. {exc}')
         try:
             return _render(project, ffmpeg, ffprobe, cancel_event, speedup=True, **kwargs)
         except RuntimeError as exc:
@@ -413,7 +434,7 @@ def run(project, ffmpeg, ffprobe, cancel_event, *, output=None, at=0.0, frame=No
 
 
 def _render(project, ffmpeg, ffprobe, cancel_event, *, output, at, frame, size,
-            seconds, codec, progress, report, speedup):
+            seconds, codec, progress, report, speedup, prepared_fx=None):
     if cancel_event.is_set():
         raise Cancelled()
     w, h = size or tuple(map(int, project['size'].split('x')))
@@ -427,7 +448,7 @@ def _render(project, ffmpeg, ffprobe, cancel_event, *, output, at, frame, size,
     with tempfile.TemporaryDirectory(dir=None if preview else output.parent, prefix='overlay_') as tmp:
         work = Path(tmp)
         cmd, length, at = _command(project, ffmpeg, ffprobe, work, at, seconds, (w, h),
-                                   fps, not preview, cancel_event, speedup, report)
+                                   fps, not preview, cancel_event, speedup, report, prepared_fx)
         cmd += ['-t', f'{length:.7f}']
         if preview:
             if not seconds:

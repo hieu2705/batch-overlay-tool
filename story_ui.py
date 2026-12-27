@@ -12,6 +12,7 @@ import psutil
 
 import story_batch as batch
 import story_effects as effects
+from story_fx_cache import shared_effect
 from story_pairs import scan_pairs
 import story_render as engine
 from story_layer_ui import LayerPanel
@@ -956,7 +957,7 @@ class StoryEditor(ttk.Frame):
                     result = engine.run(p, self.ffmpeg, self.ffprobe, self.stop, output=out,
                                         at=start if trial else 0, seconds=10 if trial else None,
                                         codec=self.encoder_args(codec, 'balanced'), progress=progress,
-                                        report=self.app.log)
+                                        report=self.app.log, prepared_fx=prepared.get(i))
                     break
                 except RuntimeError as exc:
                     if self.stop.is_set():
@@ -994,17 +995,22 @@ class StoryEditor(ttk.Frame):
                     errors[n] = f"{Path(item['project']['source']).name} • {exc}"
                     post(lambda idx=i, msg=str(exc): self._status(idx, 'Lỗi • ' + msg))
 
-        if limit == 1:
-            consume()
-        else:
-            try:
-                with ThreadPoolExecutor(max_workers=limit) as pool:
-                    workers = [pool.submit(consume) for _ in range(limit)]
-                    for worker in workers:
-                        worker.result()
-            except RuntimeError as exc:
-                self.app.log(f'Không khởi động được xuất song song, tiếp tục xuất lần lượt. {exc}')
+        def preparing(percent):
+            post(lambda: self.lbl.config(text=f'Đang chuẩn bị hiệu ứng dùng chung • {percent}%'))
+
+        with shared_effect([] if trial else jobs, plans, self.ffmpeg, self.ffprobe, folder,
+                           self.stop, self.app.log, preparing) as prepared:
+            if limit == 1:
                 consume()
+            else:
+                try:
+                    with ThreadPoolExecutor(max_workers=limit) as pool:
+                        workers = [pool.submit(consume) for _ in range(limit)]
+                        for worker in workers:
+                            worker.result()
+                except RuntimeError as exc:
+                    self.app.log(f'Không khởi động được xuất song song, tiếp tục xuất lần lượt. {exc}')
+                    consume()
         elapsed = max(.001, time.monotonic() - t0)
         successes = [result for result in results if result is not None]
         exported_seconds = sum(duration for duration, _ in successes)

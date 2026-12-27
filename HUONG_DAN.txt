@@ -1,4 +1,4 @@
-BATCH OVERLAY TOOL v5.23 CHO WINDOWS 64 BIT
+BATCH OVERLAY TOOL v5.24 CHO WINDOWS 64 BIT
 
 DÙNG LẦN ĐẦU
 
@@ -98,6 +98,22 @@ THÊM LỚP PHỦ TRONG TAB NGUỒN
   riêng lớp này. Ảnh, phụ đề và các lớp khác của từng dòng giữ nguyên.
 • Bấm “Bỏ” để gỡ lớp phủ ở dòng đang xem. Để chồng thêm một hiệu
   ứng khác, vào “Lớp & hiệu ứng” và bấm “+ Hiệu ứng”.
+
+DÙNG CHUNG HIỆU ỨNG PHÔNG XANH
+
+Khi nhiều dòng dùng ảnh nền JPEG (.jpg, .jpeg) và cùng một video
+hiệu ứng, bật “Xóa phông xanh”. Nếu muốn dùng cùng thiết lập cho
+cả danh sách, bấm “Áp dụng lớp phủ cho tất cả”.
+
+Khi xuất bằng NVIDIA NVENC, tool có thể tách phông một lần rồi
+tự dùng lại lớp phủ cho các dòng tương thích trong cùng đợt xuất.
+Bản tạm giữ nguyên chất lượng hình ảnh và độ trong suốt của lớp phủ.
+Tool lưu bản tạm trong thư mục xuất và tự dọn khi đợt xuất kết thúc.
+
+Một video hiệu ứng dài 5 phút ở 1280×720, 30 hình/giây có thể cần
+thêm khoảng 4,5 GB ngoài dung lượng để lưu video thành phẩm. Mức
+thực tế tùy tệp hiệu ứng. Nếu không đủ chỗ cho bản tạm hoặc thiết
+lập không tương thích, tool xử lý hiệu ứng riêng cho từng video.
 
 CHỈNH TỪNG DÒNG
 
