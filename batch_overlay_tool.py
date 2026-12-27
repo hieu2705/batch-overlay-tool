@@ -1697,7 +1697,9 @@ if tk is not None:
 
         def __init__(self):
             super().__init__()
-            self.title(f"Batch Overlay Tool v{updater.CURRENT_VERSION} - Render thư mục đã chọn")
+            self.title(f"Batch Overlay Tool v{updater.CURRENT_VERSION} - Làm oppa video và Làm ảnh")
+            self.story = None
+            self.story_mode = False
             self.update_busy = False
             self.geometry("1420x900")
             self.minsize(1300, 800)
@@ -1958,6 +1960,29 @@ if tk is not None:
                 fn()
             self.timers[name] = self.after(ms, run)
 
+        def switch_mode(self, story):
+            if story == self.story_mode or self.rendering or self.update_busy or not self.finish_trim_edit():
+                return
+            original = (self.batch_presets, self.batch_main, self.batch_bottom)
+            if story:
+                if self.story is None:
+                    from story_ui import StoryEditor
+                    self.story = StoryEditor(self, APP_DIR, FFMPEG, FFPROBE, encoder_args)
+                self.pause_preview()
+                self.capture_folder_settings(persist=True)
+                for widget in original:
+                    widget.grid_remove()
+                self.story.grid(row=1, column=0, rowspan=2, sticky='nsew', padx=10, pady=(4, 10))
+                self.story.show(THEMES[self.theme])
+            else:
+                self.story.hide()
+                self.story.grid_remove()
+                for widget in original:
+                    widget.grid()
+            self.story_mode = story
+            self.batch_mode_btn.configure(style='TButton' if story else 'Accent.TButton')
+            self.story_mode_btn.configure(style='Accent.TButton' if story else 'TButton')
+
         # ---------------- dựng UI -----------------
         def build_ui(self):
             self.columnconfigure(0, weight=1)
@@ -1967,16 +1992,22 @@ if tk is not None:
             bar = ttk.Frame(self)
             bar.grid(row=0, column=0, sticky='ew', padx=10, pady=(8, 2))
             bar.columnconfigure(1, weight=1)
-            ttk.Label(bar, text="BATCH OVERLAY TOOL", font=('Segoe UI', 12, 'bold')
-                      ).grid(row=0, column=0, sticky='w')
-            self.lbl_gpu = ttk.Label(bar, text="Đang dò GPU...", style='Muted.TLabel')
-            self.lbl_gpu.grid(row=0, column=1, sticky='e', padx=10)
+            modes = ttk.Frame(bar)
+            modes.grid(row=0, column=0, sticky='w')
+            self.batch_mode_btn = ttk.Button(modes, text="1 · Làm oppa video", style='Accent.TButton',
+                                             command=lambda: self.switch_mode(False))
+            self.batch_mode_btn.pack(side='left')
+            self.story_mode_btn = ttk.Button(modes, text="2 · Làm ảnh",
+                                             command=lambda: self.switch_mode(True))
+            self.story_mode_btn.pack(side='left', padx=6)
+            self.lbl_gpu = ttk.Label(bar, text="Đang dò GPU...", style='Muted.TLabel', width=35, anchor='e')
+            self.lbl_gpu.grid(row=0, column=1, sticky='ew', padx=10)
             self.btn_theme = ttk.Button(bar, text="", width=9, command=self.toggle_theme)
             self.btn_theme.grid(row=0, column=2)
             self.btn_update = ttk.Button(bar, text='Cập nhật phần mềm',
                                          command=lambda: update_ui.open_updates(self))
             self.btn_update.grid(row=0, column=3, padx=(8, 0))
-            saved = ttk.Frame(bar)
+            saved = self.batch_presets = ttk.Frame(bar)
             saved.grid(row=1, column=0, columnspan=4, sticky='ew', pady=(8, 2))
             ttk.Label(saved, text="Bộ thông số đã lưu").pack(side='left', padx=(0, 8))
             self.preset_name = tk.StringVar()
@@ -1990,7 +2021,7 @@ if tk is not None:
             ttk.Button(saved, text="Xóa bộ", command=self.delete_preset).pack(side='left', padx=4)
 
 
-            top = ttk.Frame(self)
+            top = self.batch_main = ttk.Frame(self)
             top.grid(row=1, column=0, sticky='nsew', padx=10, pady=4)
             top.columnconfigure(0, weight=1)
             top.columnconfigure(1, weight=1)
@@ -2080,7 +2111,7 @@ if tk is not None:
             self.sync_fx2_selector()
 
             # --- dưới: điều khiển render + log
-            bot = ttk.Frame(self)
+            bot = self.batch_bottom = ttk.Frame(self)
             bot.grid(row=2, column=0, sticky='ew', padx=10, pady=(2, 10))
             bot.columnconfigure(3, weight=1)
             self.btn_render = ttk.Button(bot, text="▶  RENDER HÀNG ĐỢI", style='Accent.TButton',
@@ -2578,6 +2609,8 @@ if tk is not None:
             self.tree.tag_configure('err', foreground=c['err'])
             self.sw.configure(highlightbackground=c['border'])
             self.btn_theme.config(text="☀ Sáng" if mode == 'dark' else "🌙 Tối")
+            if self.story_mode:
+                self.story.show(c)
 
         # ---------------- hàng đợi -----------------
         def edit_trim_cell(self, event):
@@ -2774,6 +2807,8 @@ if tk is not None:
         def set_rendering(self, active):
             # While rendering, the columns describe the same snapshot as the worker.
             self.rendering = active
+            self.story_mode_btn.config(state='disabled' if active else 'normal')
+            self.batch_mode_btn.config(state='disabled' if active else 'normal')
             self.refresh_queue_trim()
             self.sync_queue_selection()
 
@@ -4165,6 +4200,8 @@ if tk is not None:
             self.cfg['theme'] = self.theme
             if not self.persist_folder_settings():
                 raise RuntimeError('Không lưu được cấu hình hiện tại.')
+            if self.story and not self.story.persist():
+                raise RuntimeError('Không lưu được dự án Làm ảnh.')
             updater.activate(APP_DIR, new_exe)
             self.on_close()
 
@@ -4172,6 +4209,14 @@ if tk is not None:
             if self.update_busy:
                 update_ui.open_updates(self)
                 return
+            if self.story:
+                if self.story.running:
+                    messagebox.showinfo('Đang xuất video', 'Bấm Dừng hoặc chờ xuất xong trước khi đóng tool.', parent=self)
+                    return
+                if not self.story.persist() and not messagebox.askyesno(
+                        'Chưa lưu dự án', 'Không tự lưu được dự án Làm ảnh. Vẫn thoát?', default='no', parent=self):
+                    return
+                self.story.preview.cancel()
             update_ui.stop_updates(self)
             self.finish_trim_edit()
             self.pause_preview()
@@ -4220,6 +4265,12 @@ if __name__ == '__main__':
             root = tk.Tk()
             root.withdraw()
             sample = ImageTk.PhotoImage(Image.new('RGB', (8,8)), master=root)
+            from story_ui import StoryEditor
+            import tempfile
+            with tempfile.TemporaryDirectory() as directory:
+                editor = StoryEditor(root, directory, FFMPEG, FFPROBE, encoder_args)
+                if not editor.persist():
+                    raise RuntimeError('Story project could not be saved.')
             root.update()
             root.destroy()
             for binary in (FFMPEG, FFPROBE):
@@ -4227,7 +4278,7 @@ if __name__ == '__main__':
                     raise RuntimeError('Missing bundled binary: ' + str(binary))
                 subprocess.run([binary, '-version'], capture_output=True, creationflags=NOWIN, check=True, timeout=10)
             report = {'ok': True, 'version': updater.CURRENT_VERSION, 'app_dir': APP_DIR,
-                      'ffmpeg': FFMPEG, 'ffprobe': FFPROBE,
+                      'ffmpeg': FFMPEG, 'ffprobe': FFPROBE, 'story_editor': True,
                       'folder_profiles': True, 'python_bundled': bool(getattr(sys, 'frozen', False))}
         except Exception as exc:
             report['error'] = str(exc)

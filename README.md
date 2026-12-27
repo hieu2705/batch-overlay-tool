@@ -1,15 +1,39 @@
 # Batch Overlay Tool
 
-Ứng dụng Windows 64 bit để ghép nền và hiệu ứng, cắt đầu và cuối video, rồi xuất hàng loạt theo thư mục.
+Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Trong bản v5.23, chế độ **Làm ảnh** tự khử viền xanh khi bạn xóa phông xanh trên lớp hiệu ứng.
 
 **[Tải bản Windows mới nhất](https://github.com/hieu2705/batch-overlay-tool/releases/latest/download/BatchOverlayTool-Windows-x64.zip)** · [Xem các phiên bản](https://github.com/hieu2705/batch-overlay-tool/releases) · [Hướng dẫn chi tiết](HUONG_DAN.txt)
 
 ## Bắt đầu
 
-1. Tải `BatchOverlayTool-Windows-x64.zip`, giải nén toàn bộ vào một thư mục có quyền ghi rồi chạy `BatchOverlayTool.exe`. Bản Windows đã kèm Python và FFmpeg.
-2. Thêm thư mục video nguồn, chọn video nền và thiết lập nơi xuất. Có thể lưu thông số riêng cho từng thư mục.
-3. Nhấp đúp vào cột **Cắt đầu** hoặc **Cắt cuối** để sửa số giây. Dùng Ctrl để chọn từng dòng hoặc Shift để chọn một dải. Nếu vừa nhập số giây cho cả nhóm, bấm **Áp dụng cho N thư mục đã chọn**.
-4. Bấm **RENDER N THƯ MỤC ĐÃ CHỌN** để chạy riêng nhóm hoặc **RENDER HÀNG ĐỢI** để xuất tất cả.
+Tải `BatchOverlayTool-Windows-x64.zip`, giải nén toàn bộ vào một thư mục có quyền ghi rồi chạy `BatchOverlayTool.exe`. Bản Windows đã kèm Python và FFmpeg. Chọn chế độ ở đầu cửa sổ.
+
+## 1 · Làm oppa video
+
+1. Thêm thư mục video nguồn, chọn video nền và thiết lập nơi xuất. Có thể lưu thông số riêng cho từng thư mục.
+2. Nhấp đúp vào cột **Cắt đầu (s)** hoặc **Cắt cuối (s)** để sửa số giây. Dùng Ctrl để chọn từng dòng hoặc Shift để chọn một dải. Nếu vừa nhập số giây cho cả nhóm, bấm **Áp dụng cho N thư mục đã chọn**.
+3. Bấm **RENDER N THƯ MỤC ĐÃ CHỌN** để chạy riêng nhóm hoặc **RENDER HÀNG ĐỢI** để xuất tất cả.
+
+## 2 · Làm ảnh
+
+Trong **Âm thanh & xuất**, chọn **Tự động (ưu tiên GPU)** hoặc **NVIDIA NVENC**. Tool có thể dùng GPU để xoay ảnh và dùng lại các khung hình của chu kỳ chuyển động trước khi ghép các lớp khác và phụ đề. Dự án mới mặc định 1280×720. Dự án đã lưu giữ nguyên độ phân giải.
+
+**Xuất đồng thời** cho phép xuất tối đa 3 video khi cả nhóm dùng NVENC và máy đủ CPU, RAM. Chọn **Tối đa 2 video** hoặc **Từng video** nếu đang chạy ứng dụng khác. Tốc độ hiển thị là tổng tốc độ của các video đang xuất. Bản thử 10 giây luôn chạy riêng.
+
+1. Trong **Nguồn**, chọn video, ảnh và phụ đề nếu có. Mặc định ảnh phủ khung hình, video cung cấp tiếng và thời lượng. Bật lớp **Hình video nguồn** nếu muốn thấy hình của video.
+2. Chọn hoặc dán đường dẫn thư mục video, ảnh và phụ đề. Khi đủ ba thư mục, tool tự ghép theo số đầu tên và hiện hình đầu tiên sẵn sàng. Ví dụ `001 - Tập 6.mp4`, `1.jpg` và `001 - Tập 6.pt.srt` tạo thành một dòng. Nếu phụ đề nằm cùng video, chọn cùng thư mục cho cả hai ô. Dùng **Quét lại** khi thêm tệp vào thư mục hoặc khi không dùng phụ đề. Nếu đang chỉnh dự án khác, bạn có thể lưu hoặc hủy trước khi thay danh sách.
+   - Ở hàng **Effects**, chọn chuyển động có sẵn hoặc bấm **Chọn .prfpset…**. Nút **Nhập Effects (.prfpset)…** trên thanh công cụ cũng áp dụng cho ảnh nền và mở phần chỉnh chuyển động. **Áp dụng cho mọi ảnh** chỉ sao chép chuyển động, tốc độ, độ lắc và mức zoom.
+   - Ở hàng **MP4 / PNG**, bấm **+ Thêm hiệu ứng…** để phủ video hoặc ảnh lên khung hình. Dùng **Chọn nhanh…** để đổi tệp trong cùng thư mục. Video hiệu ứng tự lặp và tắt tiếng.
+   - Khi bật **Xóa phông xanh**, tool tự khử viền xanh trên lớp hiệu ứng có màu cần xóa là `#00FF00`, giúp tuyết giữ màu trắng. Bỏ chọn nếu tệp đã có nền trong suốt. Bấm **Chỉnh…** ở hàng **MP4 / PNG** để chỉnh ngưỡng và độ mềm viền.
+   - **Áp dụng lớp phủ cho tất cả** chỉ sao chép lớp phủ. **Bỏ** gỡ lớp phủ ở dòng hiện tại.
+3. Trong **Lớp & hiệu ứng**, chọn lớp rồi kéo trên hình để di chuyển, lăn chuột để đổi cỡ. Hai lớp **Góc trên phải** và **Góc dưới trái** cần ảnh hoặc video hiệu ứng của bạn. Có thể dùng PNG trong suốt hoặc xóa phông trong **Màu và phông**.
+4. Trong **Phụ đề**, nhấp đúp từng câu để sửa chữ và thời gian. Kéo và lăn chuột trên hình để chỉnh vị trí và cỡ chữ. Tool lấy nội dung và thời gian từ SRT, VTT hoặc ASS rồi áp dụng kiểu chữ bạn chọn. **Xuất SRT…** giữ mốc trong bảng, không cộng độ dịch dùng cho video.
+5. Trong **Âm thanh & xuất**, chọn mức cắt, âm lượng và độ phân giải. Chọn thư mục xuất khác thư mục video nguồn. Xem nhanh trong tool không có tiếng. **Thử 10s có tiếng** tạo và mở MP4 dài tối đa 10 giây từ mốc hiện tại trong thư mục con `Xem thu`.
+6. **Áp dụng bố cục cho tất cả** sao chép lớp, chuyển động, kiểu và độ dịch phụ đề, mức cắt, âm lượng và cài đặt xuất. Mỗi dòng giữ riêng video, ảnh nền và nội dung phụ đề. Dùng Ctrl hoặc Shift rồi bấm **Xuất đã chọn**, hoặc bấm **XUẤT TẤT CẢ**.
+
+Trong **Chuyển động**, chọn mẫu có sẵn hoặc **Nhập .prfpset…** cho lớp đang chỉnh. Tool hỗ trợ Premiere Motion với Scale và Rotation cố định hoặc có mốc tuyến tính. Cần bật Uniform Scale, giữ Position và Anchor Point ở giữa. Các hiệu ứng khác và plugin Premiere chưa được hỗ trợ.
+
+**Lưu dự án…** tạo tệp `.story.json` chứa thiết lập, đường dẫn và phụ đề. Giữ tệp nguồn tại chỗ để **Mở dự án…** và chỉnh tiếp. Kiểm tra đường dẫn và nội dung phụ đề trước khi chia sẻ dự án.
 
 ## Cập nhật phần mềm
 
@@ -22,7 +46,7 @@ Người đang dùng v5.16 bấm **Cập nhật phần mềm** → **Tải cập
 
 Tool kiểm tra chữ ký Ed25519 của thông tin phát hành và SHA-256 của tệp ZIP. Bản mới được giải nén ở thư mục riêng trong `%LOCALAPPDATA%\Programs`, tự kiểm tra khởi động rồi nhận bản sao hàng đợi, cấu hình và bộ thông số. Dùng lối tắt Desktop để mở bản mới. Có thể mở lại EXE cũ khi cần. Nếu dùng bản trước v5.16, bạn cần tải thủ công lần đầu.
 
-Khi chia sẻ, hãy gửi [trang tải](https://github.com/hieu2705/batch-overlay-tool/releases/latest). Thư mục đã chạy có thể chứa đường dẫn video và thiết lập cá nhân. Khi kiểm tra, tool đọc tệp thông tin phiên bản từ GitHub và gửi phiên bản hiện tại trong tiêu đề HTTP. Video, hàng đợi và cấu hình vẫn ở trên máy.
+Khi chia sẻ phần mềm, hãy gửi [trang tải](https://github.com/hieu2705/batch-overlay-tool/releases/latest). Thư mục đã chạy có thể chứa dự án tự lưu và thiết lập cá nhân. Khi kiểm tra cập nhật, tool đọc tệp thông tin phiên bản từ GitHub và gửi phiên bản hiện tại trong tiêu đề HTTP. Video, ảnh, phụ đề, dự án, hàng đợi và cấu hình vẫn ở trên máy.
 
 ## Chạy mã nguồn
 

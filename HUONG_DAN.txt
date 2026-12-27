@@ -1,14 +1,18 @@
-BATCH OVERLAY TOOL CHO WINDOWS 64 BIT
+BATCH OVERLAY TOOL v5.23 CHO WINDOWS 64 BIT
 
 DÙNG LẦN ĐẦU
 
-1. Giải nén toàn bộ BatchOverlayTool-Windows-x64.zip vào thư mục có
-   quyền ghi. Mở BatchOverlayTool.exe trong thư mục BatchOverlayTool.
-   Luôn giữ các thư mục _internal, ffmpeg và licenses bên cạnh file EXE.
-2. Trong tab Hàng đợi, thêm thư mục chứa video nguồn. Chọn từng dòng
+Giải nén toàn bộ BatchOverlayTool-Windows-x64.zip vào thư mục có
+quyền ghi. Mở BatchOverlayTool.exe trong thư mục BatchOverlayTool.
+Luôn giữ các thư mục _internal, ffmpeg và licenses bên cạnh file EXE.
+Chọn một trong hai chế độ ở đầu cửa sổ.
+
+1 · Làm oppa video
+
+1. Trong tab Hàng đợi, thêm thư mục chứa video nguồn. Chọn từng dòng
    để đặt thư mục nền, hiệu ứng và nơi xuất riêng. Mỗi nguồn cần có
    video nền. Để trống nơi xuất nếu muốn lưu trong thư mục con output.
-3. Kiểm tra khung xem trước. Thử một nguồn ngắn trước khi chạy cả lô.
+2. Kiểm tra khung xem trước. Thử một nguồn ngắn trước khi chạy cả lô.
    Nếu máy không hỗ trợ mã hóa GPU, chọn CPU trong tab Render.
 
 CẮT VIDEO VÀ CHỌN THƯ MỤC
@@ -17,8 +21,9 @@ Chọn “Tự nhập đầu và cuối”, nhập số giây cần bỏ ở m�
 dùng 1,5 hoặc 1.5. Nhập 0 để giữ nguyên phía đó. Khi tổng thời gian
 cắt bằng hoặc lớn hơn thời lượng video, tool bỏ qua video và ghi lý do.
 
-Nhấp đúp vào ô Cắt đầu hoặc Cắt cuối để sửa một dòng. Nhấn Enter
-để lưu, Esc để hủy. Nếu chỉ giữ 5 giây đầu, cột cuối hiện “Giữ 5s đầu”.
+Nhấp đúp vào ô “Cắt đầu (s)” hoặc “Cắt cuối (s)” để sửa một dòng.
+Nhấn Enter để lưu, Esc để hủy. Nếu chỉ giữ 5 giây đầu, cột cuối
+hiện “Giữ 5s đầu”.
 
 Giữ Ctrl và nhấp từng dòng để thêm hoặc bỏ chọn. Dùng Shift để chọn
 một dải liên tiếp. Khi chọn nhiều dòng, nhập số giây rồi bấm “Áp dụng
@@ -32,13 +37,125 @@ mức cắt đã chốt, kể cả khi chuyển vùng chọn trong lúc chạy.
 Dùng Dừng để dừng render. Bật Bỏ qua video đã render xong để tiếp tục
 phần còn lại, hoặc đổi thư mục xuất nếu muốn tạo bộ kết quả mới.
 
+2 · Làm ảnh
+
+TĂNG TỐC TRÊN NVIDIA
+
+Dự án mới mặc định 1280×720. Các dự án đã lưu giữ độ phân giải cũ.
+Trong “Âm thanh & xuất”, chọn “Tự động (ưu tiên GPU)” hoặc “NVIDIA
+NVENC”. Khi phù hợp, tool dùng GPU để xoay ảnh và dùng lại một chu kỳ
+chuyển động của ảnh nền. Các lớp khác và phụ đề vẫn chạy theo thời
+gian của từng video.
+
+“Xuất đồng thời” tự chọn từ 1 đến 3 video tùy CPU và bộ nhớ còn trống
+khi cả nhóm dùng NVENC. Có thể giới hạn ở 2 video hoặc xuất từng video.
+Thanh tiến độ hiển thị tổng tốc độ cả nhóm. Bấm “Dừng” để dừng cả nhóm.
+
+CHỌN NGUỒN
+
+Để làm một video, vào “Nguồn”, bấm “Chọn video”, “Chọn ảnh” rồi
+“Chọn sub” nếu có. Mặc định ảnh phủ khung hình và lắc nhẹ. Video
+nguồn cung cấp tiếng và thời lượng. Muốn hiện cả hình video, chọn
+“Hình video nguồn” trong “Lớp & hiệu ứng” rồi bật “Hiện lớp”.
+
+Chọn hoặc dán đường dẫn thư mục video, ảnh và phụ đề. Khi đủ ba ô,
+tool tự ghép và hiện hình của dòng đầu tiên sẵn sàng. Nếu đã có dự
+án, có thể lưu trước khi đổi danh sách hoặc chọn Hủy để giữ lại.
+Nếu không dùng phụ đề, chọn video và ảnh rồi bấm “Quét lại”. Cũng
+dùng nút này khi đã thêm tệp vào thư mục. Đặt mỗi tệp trực tiếp
+trong thư mục đã chọn.
+Tool ưu tiên số đầu tên, bỏ các số 0 ở đầu và các số trong tiêu đề.
+Ví dụ 001 - Tập 6.mp4 đi cùng 1.jpg và 001 - Tập 6.pt.srt. Nếu tệp
+không bắt đầu bằng số, tool vẫn nhận tên có một số như Tập 03.mp4.
+Khi video và phụ đề ở cùng thư mục, chọn thư mục đó cho cả hai ô.
+Tool tìm phụ đề trùng tên video trước, sau đó xét tên có mã ngôn ngữ
+như .pt và cuối cùng dò theo số. Khi có nhiều lựa chọn cùng mức ưu
+tiên, kiểm tra cột “Trạng thái” và nhấp đúp vào ô cần thay tệp.
+
+CHUYỂN ĐỘNG ẢNH TRONG TAB NGUỒN
+
+• Ở hàng “Effects”, chọn mẫu có sẵn hoặc bấm “Chọn .prfpset…”
+  để nhập chuyển động cho ảnh nền. Nút “Nhập Effects (.prfpset)…”
+  trên thanh công cụ cũng gán chuyển động cho ảnh nền và mở phần
+  chỉnh chuyển động, kể cả khi bạn đang chọn lớp khác.
+• Bấm “Chỉnh…” ở hàng “Effects” để đổi tốc độ, độ lắc và mức zoom.
+  “Áp dụng cho mọi ảnh” chỉ chép chuyển động và ba thông số này.
+  Phụ đề, video, bố cục và các lớp khác của từng dòng giữ nguyên.
+
+THÊM LỚP PHỦ TRONG TAB NGUỒN
+
+• Chọn dòng, bấm “+ Thêm hiệu ứng…” ở hàng “MP4 / PNG” để chọn
+  video hoặc ảnh. Bấm “Đổi hiệu ứng…” để chọn tệp khác hoặc dùng
+  “Chọn nhanh…” để đổi tệp trong cùng thư mục.
+• Mặc định lớp phủ kín khung hình. Video hiệu ứng tự lặp và tắt
+  tiếng. Tool giữ tiếng của video nguồn.
+• Bật “Xóa phông xanh” để xóa nền xanh lá. Khi màu cần xóa trên
+  lớp hiệu ứng là #00FF00, tool tự khử viền xanh lúc xem trước và
+  xuất video, giúp tuyết giữ màu trắng. Nếu tệp đã có nền trong
+  suốt, bỏ chọn “Xóa phông xanh”.
+• Bấm “Chỉnh…” ở hàng “MP4 / PNG” để chỉnh “Ngưỡng %” và
+  “Mềm viền %”. Dùng “Áp dụng lớp phủ cho tất cả” để sao chép
+  riêng lớp này. Ảnh, phụ đề và các lớp khác của từng dòng giữ nguyên.
+• Bấm “Bỏ” để gỡ lớp phủ ở dòng đang xem. Để chồng thêm một hiệu
+  ứng khác, vào “Lớp & hiệu ứng” và bấm “+ Hiệu ứng”.
+
+CHỈNH TỪNG DÒNG
+
+• Chọn lớp trên thanh thời gian hoặc trong “Lớp & hiệu ứng”. Kéo
+  trong khung xem trước để di chuyển, lăn chuột để đổi kích thước.
+  Có thể chỉnh cắt mép, góc xoay, độ mờ, màu và thời gian hiện lớp.
+  Đặt “Kết thúc (s)” bằng 0 để hiện đến hết video.
+• “Góc trên phải” và “Góc dưới trái” là hai lớp trống. Bấm “Chọn
+  hiệu ứng…” để nạp ảnh hoặc video của bạn. PNG trong suốt dùng
+  trực tiếp. Với phông đen hoặc xanh lá, chọn màu cần xóa trong
+  “Màu và phông”. Bấm “+ Hiệu ứng” để thêm lớp khác.
+• Trong “Chuyển động”, chọn mẫu có sẵn, chọn “Không” để ảnh đứng
+  yên hoặc bấm “Nhập .prfpset…”. Chỉ hỗ trợ preset Premiere Motion
+  có Position và Anchor Point ở giữa, bật Uniform Scale. Scale và
+  Rotation có thể cố định hoặc dùng mốc tuyến tính. Các hiệu ứng
+  khác và plugin Premiere chưa được hỗ trợ.
+• “Phụ đề” nhập chữ và thời gian từ SRT, VTT hoặc ASS. Với tệp SSA,
+  chọn bộ lọc “Tất cả”. Tool bỏ định dạng và hiệu ứng của tệp gốc.
+  Nhấp đúp để sửa chữ và thời gian. Vào “Kiểu chữ và vị trí”
+  để chỉnh phông, màu, viền và nền. Khi mở tab “Phụ đề”, thao tác
+  kéo và lăn chuột trên hình sẽ chỉnh vị trí và cỡ chữ.
+• Trong “Âm thanh & xuất”, đặt mức cắt, âm lượng, độ phân giải và
+  tốc độ khung hình. Nếu cắt 5 giây đầu và phụ đề tính theo video
+  gốc, nhập -5 ở “Dịch thời gian (s)”. Độ dịch chỉ áp dụng khi xem
+  và xuất video. “Xuất SRT…” lưu các mốc trong bảng.
+
+XEM THỬ, DÙNG CHUNG BỐ CỤC VÀ XUẤT
+
+1. Xem nhanh trong tool không có tiếng. Chọn thư mục xuất khác
+   thư mục video nguồn. Dùng “Tới mốc…” để nhập số giây hoặc
+   giờ:phút:giây, ví dụ 00:32:10.250. Sau đó bấm “Thử 10s
+   có tiếng”. Tool tạo và mở một MP4 dài tối đa 10 giây từ mốc đó,
+   có tiếng nếu nguồn có âm thanh. Tệp nằm trong thư mục con Xem thu.
+2. “Áp dụng bố cục cho tất cả” sao chép hiệu ứng, chuyển động, kiểu
+   và độ dịch phụ đề, mức cắt, âm lượng và cài đặt xuất từ dòng
+   đang xem. Mỗi dòng vẫn giữ video, ảnh và nội dung phụ đề riêng.
+3. Giữ Ctrl hoặc Shift để chọn nhiều dòng rồi bấm “Xuất đã chọn”,
+   hoặc bấm “XUẤT TẤT CẢ”. Kết quả có dạng 001_anh.mp4. Nếu trùng
+   tên, tool thêm số thứ tự để giữ tệp cũ.
+4. Thanh tiến độ hiển thị tốc độ trung bình và số khung hình xử lý
+   mỗi giây. Ví dụ 1,50× có nghĩa là xuất 60 giây video mất 40 giây.
+   Chọn dòng đã xong để xem thời gian và bộ mã hóa thực tế.
+
+LƯU DỰ ÁN VÀ CHIA SẺ
+
+Tool tự lưu phiên đang làm trên máy. Bấm “Lưu dự án…” để tạo tệp
+.story.json riêng và “Mở dự án…” để làm tiếp. Tệp lưu cài đặt, nội
+dung phụ đề và đường dẫn. Giữ nguyên vị trí tệp gốc vì ảnh, video
+và âm thanh không được đóng gói vào dự án. Kiểm tra đường dẫn và
+nội dung riêng tư trước khi chia sẻ dự án.
+
 CẬP NHẬT
 
 Từ v5.17, mỗi lần mở tool sẽ tự kiểm tra thông tin phiên bản trên
 GitHub. Nếu có bản mới, bấm “Cập nhật ngay” để tải, cài và mở lại
 tool. Bấm “Để sau” để bỏ qua thông báo cho lần mở này. Tool vẫn
-hoạt động khi mất mạng. Chức năng cập nhật không gửi video, hàng đợi
-hoặc cấu hình của bạn lên GitHub.
+hoạt động khi mất mạng. Chức năng cập nhật không gửi video, ảnh,
+phụ đề, dự án, hàng đợi hoặc cấu hình của bạn lên GitHub.
 
 Trong khi render, nút “Cập nhật ngay” tạm khóa. Nếu tool còn render
 khi tải xong, hãy bấm “Cài cập nhật” sau khi render kết thúc.

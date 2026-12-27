@@ -3,9 +3,13 @@ build/
 dist/
 *.spec
 checks/
+Do-toc-do-v*/
 *.lnk
 batch_overlay_tool_config.json
 batch_overlay_tool_presets.json
+batch_overlay_story*.json
+*.story.json
+*.prfpset
 self-test.json
 *.tmp
 *.key

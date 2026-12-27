@@ -95,7 +95,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_stage_rejects_unsafe_files_and_modified_archive_before_launch(self):
         for extra in ('_internal/../../escape.txt', 'batch_overlay_tool_config.json',
-                      'batch_overlay_tool_presets.json', None):
+                      'batch_overlay_tool_presets.json', 'batch_overlay_story.json', None):
             release, archive = self.make_package(extra)
             if extra is None:
                 archive.write_bytes(archive.read_bytes().replace(b'test', b'fake', 1))
@@ -104,6 +104,21 @@ class UpdateTests(unittest.TestCase):
                     updater.stage_release(release, archive, self.cancel, Mock())
                 run.assert_not_called()
                 self.assertEqual([p for p in self.root.rglob('*') if p.is_file()], [archive])
+
+    def test_local_story_and_original_settings_follow_upgrade(self):
+        old, new = self.root / 'old', self.root / 'new'
+        old.mkdir()
+        new.mkdir()
+        files = ('batch_overlay_tool_config.json', 'batch_overlay_tool_presets.json',
+                 'batch_overlay_story.json', 'batch_overlay_story_recovered.json')
+        for name in files:
+            (old/name).write_text(name, encoding='utf-8')
+        (old/'private.story.json').touch()
+        with patch.object(updater, 'switch_shortcut'), patch.object(updater.subprocess, 'Popen'):
+            updater.activate(old, new/'BatchOverlayTool.exe')
+        self.assertEqual(set(p.name for p in new.iterdir()), set(files))
+        for name in files:
+            self.assertEqual((old/name).read_bytes(), (new/name).read_bytes())
 
     def test_stage_only_activates_tested_files_and_keeps_previous_install(self):
         release, archive = self.make_package()
