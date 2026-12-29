@@ -1,4 +1,4 @@
-BATCH OVERLAY TOOL v5.24 CHO WINDOWS 64 BIT
+BATCH OVERLAY TOOL v5.25 CHO WINDOWS 64 BIT
 
 DÙNG LẦN ĐẦU
 
@@ -38,6 +38,34 @@ Dùng Dừng để dừng render. Bật Bỏ qua video đã render xong để ti
 phần còn lại, hoặc đổi thư mục xuất nếu muốn tạo bộ kết quả mới.
 
 2 · Làm ảnh
+
+RENDER NHIỀU BỘ THƯ MỤC
+
+1. Chỉnh bố cục, Effects, lớp phủ và thông số xuất trên một dòng mẫu.
+   Vào “Hàng đợi”, bấm “+ Thêm nhiều bộ…” và chọn thư mục cha chứa
+   các bộ như T18, T19, T20. Có thể chọn riêng một bộ.
+2. Giữ Ctrl hoặc Shift để chọn các bộ cần thêm. Mỗi bộ có thư mục
+   nguon và anh. Có thể dùng tên có dấu. Khi bật “Ghép phụ đề”,
+   tool tìm thư mục sub, srt hoặc phụ đề. Nếu không có thư mục riêng,
+   tool tìm phụ đề trong nguon. Mỗi bộ sẽ xuất vào thư mục clip của
+   chính nó. Nút “Đổi…” cho phép chọn nơi lưu khác cho từng bộ.
+3. Nếu đã chỉnh riêng từng video hoặc dùng tên thư mục khác, vào
+   “Nguồn” rồi bấm “+ Xếp hàng bộ này”. Tool giữ thiết lập từng dòng
+   và nơi xuất đang chọn. Nhấp đúp bộ đã xếp để chỉnh trong Nguồn.
+   Sau khi chỉnh, xếp lại bộ đó và xác nhận thay bản cũ trong hàng đợi.
+   Thay bộ sẽ đặt lại tiến độ. Các video đã xuất vẫn còn trên đĩa.
+4. Dùng Lên hoặc Xuống để đổi thứ tự. Nếu thiếu ảnh hoặc phụ đề,
+   bổ sung tệp vào thư mục đã chọn rồi bấm “Ghép lại tệp thiếu”.
+   Chọn một video ở bảng bên phải để xem thông tin và lỗi của dòng đó.
+5. Bấm “RENDER HÀNG ĐỢI” hoặc chọn vài bộ rồi bấm “Render đã chọn”.
+   Tool chạy hết một bộ mới sang bộ sau. Trong mỗi bộ, có thể chọn
+   Tự động để dùng NVENC hoặc Từng video để chỉ xuất một video mỗi lần.
+
+Bấm Dừng để ngắt lượt chạy. Mở lại tool và bấm render với “Bỏ qua
+video đã xuất xong trong hàng đợi này” để tiếp tục. Chỉ bỏ qua video
+đã xuất thành công từ hàng đợi và còn tệp ở nơi lưu. Nếu trùng tên
+với tệp cũ, tool thêm số vào tên mới. Hàng đợi tự lưu riêng trên máy.
+Mở lại tool không tự render.
 
 TĂNG TỐC TRÊN NVIDIA
 

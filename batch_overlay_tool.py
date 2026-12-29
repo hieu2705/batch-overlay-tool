@@ -4271,6 +4271,11 @@ if __name__ == '__main__':
                 editor = StoryEditor(root, directory, FFMPEG, FFPROBE, encoder_args)
                 if not editor.persist():
                     raise RuntimeError('Story project could not be saved.')
+                editor.tabs.select(editor.group_queue)
+                root.update()
+                if not editor.group_queue.pane.grid_info() or editor.single_bar.grid_info():
+                    raise RuntimeError('Folder queue did not open.')
+                editor.tabs.select(editor.source)
             root.update()
             root.destroy()
             for binary in (FFMPEG, FFPROBE):
@@ -4279,7 +4284,8 @@ if __name__ == '__main__':
                 subprocess.run([binary, '-version'], capture_output=True, creationflags=NOWIN, check=True, timeout=10)
             report = {'ok': True, 'version': updater.CURRENT_VERSION, 'app_dir': APP_DIR,
                       'ffmpeg': FFMPEG, 'ffprobe': FFPROBE, 'story_editor': True,
-                      'folder_profiles': True, 'python_bundled': bool(getattr(sys, 'frozen', False))}
+                      'folder_profiles': True, 'story_queue': True,
+                      'python_bundled': bool(getattr(sys, 'frozen', False))}
         except Exception as exc:
             report['error'] = str(exc)
         with open(sys.argv[sys.argv.index('--self-test')+1], 'w', encoding='utf-8') as f:

@@ -110,7 +110,8 @@ class UpdateTests(unittest.TestCase):
         old.mkdir()
         new.mkdir()
         files = ('batch_overlay_tool_config.json', 'batch_overlay_tool_presets.json',
-                 'batch_overlay_story.json', 'batch_overlay_story_recovered.json')
+                 'batch_overlay_story.json', 'batch_overlay_story_recovered.json',
+                 'batch_overlay_story_queue.json', 'batch_overlay_story_queue_recovered.json')
         for name in files:
             (old/name).write_text(name, encoding='utf-8')
         (old/'private.story.json').touch()

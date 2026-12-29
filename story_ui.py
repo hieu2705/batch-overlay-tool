@@ -13,6 +13,7 @@ import psutil
 import story_batch as batch
 import story_effects as effects
 from story_fx_cache import shared_effect
+from story_queue import GroupQueue
 from story_pairs import scan_pairs
 import story_render as engine
 from story_layer_ui import LayerPanel
@@ -39,6 +40,7 @@ class StoryEditor(ttk.Frame):
         self.save_timer = None
         self.scan_timer = None
         self.resume_scan = False
+        self.queue_scan_paused = False
         self.motion_dir = None
         self.fx_dir = None
         self.fx_files = []
@@ -73,7 +75,9 @@ class StoryEditor(ttk.Frame):
         self._sources()
         self._output()
         self._bottom()
-        self.tabs.bind('<<NotebookTabChanged>>', lambda _: self.preview.tracks())
+        self.group_queue = GroupQueue(self, directory, PARALLEL_OPTIONS, ENCODERS)
+        self.tabs.add(self.group_queue, text='Hàng đợi')
+        self.tabs.bind('<<NotebookTabChanged>>', self._tab_changed)
         self._bind_data()
         for var in self.folder_vars:
             var.trace_add('write', self._queue_scan)
@@ -89,7 +93,7 @@ class StoryEditor(ttk.Frame):
         return self.item['project']
 
     def _toolbar(self):
-        bar = ttk.Frame(self)
+        bar = self.toolbar = ttk.Frame(self)
         bar.grid(row=0, column=0, columnspan=2, sticky='ew', pady=(2, 4))
         self.new_button = ttk.Button(bar, text='Dự án mới', command=self.new)
         self.new_button.pack(side='left')
@@ -102,6 +106,37 @@ class StoryEditor(ttk.Frame):
         self.motion_button.pack(side='left', padx=6)
         self.share_button = ttk.Button(bar, text='Áp dụng bố cục cho tất cả', command=self.share)
         self.share_button.pack(side='right')
+
+    def _tab_changed(self, event=None):
+        queue = self.group_queue
+        if self.tabs.select() == str(queue):
+            if self.scan_timer is not None:
+                self._cancel_scan()
+                self.queue_scan_paused = True
+            self.preview.cancel()
+            self.preview.grid_remove()
+            self.toolbar.grid_remove()
+            self.single_bar.grid_remove()
+            queue.pane.grid(row=1, column=0, sticky='nsew', padx=(0, 10), pady=(4, 6))
+            queue.bar.grid(row=2, column=0, columnspan=2, sticky='ew')
+            if not self.running:
+                queue.refresh()
+                self.progress['value'] = 0
+                self.lbl.config(text=queue.message)
+        else:
+            if not self.preview.grid_info():
+                queue.bar.grid_remove()
+                queue.pane.grid_remove()
+                self.toolbar.grid()
+                self.single_bar.grid()
+                self.preview.grid()
+                self.progress['value'] = 0
+                self.lbl.config(text='')
+                self.preview.refresh()
+                if self.queue_scan_paused:
+                    self.queue_scan_paused = False
+                    self._queue_scan()
+            self.preview.tracks()
 
     def _sources(self):
         f = self.source
@@ -152,8 +187,10 @@ class StoryEditor(ttk.Frame):
         ttk.Label(opts, text='Tự lặp • Tắt tiếng FX', style='Muted.TLabel').pack(side='left', padx=6)
         self.fx_share = ttk.Button(opts, text='Áp dụng lớp phủ cho tất cả', command=self._share_effect)
         self.fx_share.pack(side='right')
-        self.count = ttk.Label(f, text='')
-        self.count.grid(row=5, column=0, columnspan=3, sticky='w', pady=(2, 4))
+        self.count = ttk.Label(f, text='', width=32)
+        self.count.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(2, 4))
+        self.enqueue = ttk.Button(f, text='+ Xếp hàng bộ này', command=lambda: self.group_queue.add_current())
+        self.enqueue.grid(row=5, column=2, sticky='e', padx=(5, 0), pady=(0, 4))
         box = ttk.Frame(f)
         box.grid(row=6, column=0, columnspan=3, sticky='nsew')
         fields = ('number', 'video', 'image', 'sub', 'status')
@@ -218,7 +255,7 @@ class StoryEditor(ttk.Frame):
                       row=11, column=0, columnspan=2, sticky='w', pady=8)
 
     def _bottom(self):
-        bar = ttk.Frame(self)
+        bar = self.single_bar = ttk.Frame(self)
         bar.grid(row=2, column=0, columnspan=2, sticky='ew')
         bar.columnconfigure(1, weight=1)
         ttk.Label(bar, text='Thư mục xuất').grid(row=0, column=0, sticky='w', padx=(0, 7))
@@ -233,11 +270,14 @@ class StoryEditor(ttk.Frame):
         self.render_button.grid(row=0,column=5,padx=4)
         self.stop_button = ttk.Button(bar, text='■  Dừng', command=self.stop_render, state='disabled')
         self.stop_button.grid(row=0,column=6,padx=(4,0))
+        bar = ttk.Frame(self)
+        bar.grid(row=3, column=0, columnspan=2, sticky='ew', pady=(4, 0))
+        bar.columnconfigure(0, weight=1)
         self.progress = ttk.Progressbar(bar, maximum=100)
-        self.progress.grid(row=1, column=0, columnspan=2, sticky='ew', pady=(8, 1))
-        self.lbl = ttk.Label(bar, width=46, anchor='w')
-        self.lbl.grid(row=1, column=2, columnspan=4, sticky='ew', padx=(8, 0), pady=(6,0))
-        ttk.Button(bar, text='Mở nơi lưu', command=self.open_output).grid(row=1,column=6,pady=(3,0))
+        self.progress.grid(row=0, column=0, sticky='ew')
+        self.lbl = ttk.Label(bar, width=74, anchor='w')
+        self.lbl.grid(row=0, column=1, sticky='ew', padx=8)
+        ttk.Button(bar, text='Mở nơi lưu', command=self.open_output).grid(row=0, column=2)
 
     def status(self, msg):
         self.lbl.config(text=msg.replace('\n', ' ')[:88])
@@ -324,7 +364,8 @@ class StoryEditor(ttk.Frame):
         self.scan(automatic=True)
 
     def open_output(self):
-        path = self.out.get().strip()
+        path = (self.group_queue.current_output() if self.tabs.select() == str(self.group_queue)
+                else self.out.get().strip())
         if path and Path(path).is_dir():
             os.startfile(str(Path(path).resolve()))
         else:
@@ -597,6 +638,7 @@ class StoryEditor(ttk.Frame):
     def _bind_data(self):
         self._cancel_scan()
         self.resume_scan = False
+        self.queue_scan_paused = False
         self.loading = True
         for var, path in zip(self.folder_vars, self.data['folders']):
             var.set(path)
@@ -803,8 +845,10 @@ class StoryEditor(ttk.Frame):
         self.live = True
         self.tree.tag_configure('bad', foreground=colors['err'])
         self.tree.tag_configure('good', foreground=colors['ok'])
-        self.preview.tracks()
-        self.preview.refresh()
+        self.group_queue.set_colors(colors)
+        if self.tabs.select() != str(self.group_queue):
+            self.preview.tracks()
+            self.preview.refresh()
 
         if self.resume_scan:
             self.resume_scan = False
@@ -822,11 +866,12 @@ class StoryEditor(ttk.Frame):
         self.running = value
         self.app.set_rendering(value)
         for w in (self.scan_button, self.new_button, self.open_button, self.share_button,
-                  self.motion_button, self.photo_browse,
+                  self.motion_button, self.photo_browse, self.enqueue,
                   self.render_button, self.trial_button, self.selected_button, self.preview.play,
                   self.preview.jump_button, *self.folder_controls):
             w.config(state='disabled' if value else 'normal')
         self.stop_button.config(state='normal' if value else 'disabled')
+        self.group_queue.busy(value)
         self._sync_photo_motion()
         self._sync_effect()
         self._select()
@@ -894,6 +939,20 @@ class StoryEditor(ttk.Frame):
         self._count()
 
     def _worker(self, jobs, destination, plans, trial, start):
+        def progress(percent, text):
+            self.progress['value'] = percent
+            self.lbl.config(text=text)
+
+        def preparing(percent):
+            self.lbl.config(text=f'Đang chuẩn bị hiệu ứng dùng chung • {percent}%')
+
+        result = self._run_batch(jobs, destination, plans, trial, start,
+                                 self._status, progress, preparing)
+        self.app.post(lambda: self._finished(*result))
+
+    def _run_batch(self, jobs, destination, plans, trial, start, on_status, on_progress,
+                   on_preparing, on_success=None):
+        """Run exactly one folder. Queue all display callbacks on the Tk thread."""
         post = self.app.post
         t0 = time.monotonic()
         total = len(jobs)
@@ -929,15 +988,15 @@ class StoryEditor(ttk.Frame):
             elapsed = max(.001, time.monotonic() - t0)
             metrics = f'{seconds/elapsed:.2f}×  •  {frames/elapsed:.1f} fps' if processed else 'Đang chuẩn bị'
             queue = f'{done}/{total} xong' if limit > 1 else f'{n+1}/{total}'
-            self.progress['value'] = 100 * processed / total
-            self.lbl.config(text=f'{queue}  •  {processed/total:.0%}  •  {metrics}  •  {stamp(elapsed)}  •  {name}')
+            on_progress(100 * processed / total,
+                        f'{queue}  •  {processed/total:.0%}  •  {metrics}  •  {stamp(elapsed)}  •  {name}')
 
         def render(n, i, item, out):
             if self.stop.is_set():
                 raise engine.Cancelled()
             p = item['project']
             started = time.monotonic()
-            post(lambda: self._status(i, 'Đang xuất…'))
+            post(lambda: on_status(i, 'Đang xuất…'))
             if p['subtitles']['enabled']:
                 batch.resolve_subtitles(item)
             name = Path(p['source']).name
@@ -969,7 +1028,10 @@ class StoryEditor(ttk.Frame):
             elapsed = max(.001, time.monotonic() - started)
             summary = (f'{"Bản thử" if trial else "Xong"} • {duration/elapsed:.2f}× • {elapsed:.1f}s'
                        f' • {codec.upper()} • {out.name}')
-            post(lambda: self._status(i, summary))
+            if on_success:
+                post(lambda: on_success(i, summary, out.name))
+            else:
+                post(lambda: on_status(i, summary))
             self.app.log(f'[Làm ảnh] {summary}')
             return duration, result
 
@@ -989,14 +1051,14 @@ class StoryEditor(ttk.Frame):
                     results[n] = render(n, i, item, out)
                 except engine.Cancelled:
                     self.stop.set()
-                    post(lambda idx=i: self._status(idx, 'Đã dừng'))
+                    post(lambda idx=i: on_status(idx, 'Đã dừng'))
                     return
                 except Exception as exc:
                     errors[n] = f"{Path(item['project']['source']).name} • {exc}"
-                    post(lambda idx=i, msg=str(exc): self._status(idx, 'Lỗi • ' + msg))
+                    post(lambda idx=i, msg=str(exc): on_status(idx, 'Lỗi • ' + msg))
 
         def preparing(percent):
-            post(lambda: self.lbl.config(text=f'Đang chuẩn bị hiệu ứng dùng chung • {percent}%'))
+            post(lambda: on_preparing(percent))
 
         with shared_effect([] if trial else jobs, plans, self.ffmpeg, self.ffprobe, folder,
                            self.stop, self.app.log, preparing) as prepared:
@@ -1016,8 +1078,7 @@ class StoryEditor(ttk.Frame):
         exported_seconds = sum(duration for duration, _ in successes)
         trial_path = successes[0][1] if trial and successes else None
         errors = [message for message in errors if message]
-        post(lambda: self._finished(len(successes), total, errors, trial_path,
-                                    elapsed, exported_seconds))
+        return len(successes), total, errors, trial_path, elapsed, exported_seconds
 
     def _export_workers(self, jobs, plans, trial):
         requested = min(3, len(jobs), getattr(self, 'parallel_limit', 1))

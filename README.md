@@ -1,6 +1,6 @@
 # Batch Overlay Tool
 
-Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.24, chế độ **Làm ảnh** có thể tách phông xanh một lần cho nhiều video dùng chung hiệu ứng trong cùng đợt xuất.
+Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.25, **Làm ảnh** cho phép xếp nhiều bộ thư mục vào hàng đợi và chạy lần lượt từng bộ.
 
 **[Tải bản Windows mới nhất](https://github.com/hieu2705/batch-overlay-tool/releases/latest/download/BatchOverlayTool-Windows-x64.zip)** · [Xem các phiên bản](https://github.com/hieu2705/batch-overlay-tool/releases) · [Hướng dẫn chi tiết](HUONG_DAN.txt)
 
@@ -34,6 +34,15 @@ Trong **Âm thanh & xuất**, chọn **Tự động (ưu tiên GPU)** hoặc **N
 Trong **Chuyển động**, chọn mẫu có sẵn hoặc **Nhập .prfpset…** cho lớp đang chỉnh. Tool hỗ trợ Premiere Motion với Scale và Rotation cố định hoặc có mốc tuyến tính. Cần bật Uniform Scale, giữ Position và Anchor Point ở giữa. Các hiệu ứng khác và plugin Premiere chưa được hỗ trợ.
 
 **Lưu dự án…** tạo tệp `.story.json` chứa thiết lập, đường dẫn và phụ đề. Giữ tệp nguồn tại chỗ để **Mở dự án…** và chỉnh tiếp. Kiểm tra đường dẫn và nội dung phụ đề trước khi chia sẻ dự án.
+
+### Render lần lượt các bộ thư mục
+
+1. Chỉnh một dòng mẫu rồi mở **Hàng đợi → + Thêm nhiều bộ…**. Chọn thư mục cha chứa các bộ như `T18`, `T19`, `T20`. Chọn nhiều bộ bằng Ctrl hoặc Shift. Mỗi bộ dùng bố cục, hiệu ứng và thiết lập xuất của dòng mẫu, tự ghép tệp theo số và lưu riêng vào `clip` trong bộ đó.
+2. Mỗi bộ cần hai thư mục `nguon` và `anh` (có thể dùng tên có dấu). Nếu bật **Ghép phụ đề**, tool tìm phụ đề trong `sub`, `srt` hoặc `phụ đề`. Nếu không có thư mục riêng, tool tìm trong `nguon`. Khi bổ sung ảnh hoặc phụ đề sau, chọn bộ rồi bấm **Ghép lại tệp thiếu**.
+3. Muốn giữ các chỉnh sửa riêng cho từng video, dùng **Nguồn → + Xếp hàng bộ này**. Bạn có thể nhấp đúp một bộ để sửa, rồi xếp lại và xác nhận thay bộ đó. Thao tác này đặt lại tiến độ của bộ. Dùng **Đổi…** để chọn nơi lưu riêng cho từng bộ.
+4. Sắp xếp bằng **Lên** và **Xuống**, sau đó bấm **RENDER HÀNG ĐỢI** hoặc **Render đã chọn**. Tool chờ cả bộ hoàn tất mới chạy bộ tiếp theo. Trong cùng một bộ, có thể xuất song song với NVENC hoặc chọn **Từng video**.
+
+Hàng đợi tự lưu riêng trên máy. Sau khi **Dừng** hoặc mở lại tool, bấm render để tiếp tục. Mặc định tool bỏ qua video đã xuất xong từ hàng đợi này nếu tệp vẫn còn tại nơi lưu. Tệp trùng tên được giữ nguyên, video mới có thêm số ở cuối tên.
 
 ### Dùng chung hiệu ứng phông xanh
 

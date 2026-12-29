@@ -17,7 +17,7 @@ import zipfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-CURRENT_VERSION = '5.24'
+CURRENT_VERSION = '5.25'
 REPOSITORY = 'hieu2705/batch-overlay-tool'
 RELEASES = f'https://github.com/{REPOSITORY}/releases'
 ASSET = 'BatchOverlayTool-Windows-x64.zip'
@@ -290,7 +290,8 @@ def switch_shortcut(old_exe, new_exe, *, desktop=None):
 
 def activate(old_dir, new_exe):
     for name in ('batch_overlay_tool_config.json', 'batch_overlay_tool_presets.json',
-                 'batch_overlay_story.json', 'batch_overlay_story_recovered.json'):
+                 'batch_overlay_story.json', 'batch_overlay_story_recovered.json',
+                 'batch_overlay_story_queue.json', 'batch_overlay_story_queue_recovered.json'):
         src = Path(old_dir) / name
         if src.is_file():
             with src.open('rb') as source, (new_exe.parent / name).open('xb') as dest:
