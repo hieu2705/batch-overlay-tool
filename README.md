@@ -1,6 +1,6 @@
 # Batch Overlay Tool
 
-Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.27, giao diện và phụ đề của dự án mới dùng phông Calibri.
+Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Bản v5.28 tự chuyển lối tắt của các phiên bản cũ trên cùng máy khi mở bản mới.
 
 **[Tải bản Windows mới nhất](https://github.com/hieu2705/batch-overlay-tool/releases/latest/download/BatchOverlayTool-Windows-x64.zip)** · [Xem các phiên bản](https://github.com/hieu2705/batch-overlay-tool/releases) · [Hướng dẫn chi tiết](HUONG_DAN.txt)
 
@@ -11,6 +11,12 @@ Tải `BatchOverlayTool-Windows-x64.zip`, giải nén toàn bộ vào một thư
 **Khi thoát bình thường**, tool đặt lại cả hai chế độ về mặc định và làm trống cả hai hàng đợi. Chuyển tab hoặc khởi động lại để cài cập nhật vẫn giữ phiên. Hãy dùng **Lưu bộ mới** hoặc **Lưu dự án…** trước khi thoát nếu muốn làm tiếp. Các tệp đã lưu riêng, video đã xuất và tệp nguồn vẫn còn nguyên.
 
 Tool giữ một bản sao gần nhất cho mỗi tệp làm việc đã thay đổi trong thư mục `Phien-truoc` cạnh ứng dụng. Có thể dùng **Mở dự án…** để mở `Lam-anh.story.json`. Bản sao có thể được thay thế vào lần thoát sau.
+
+### Lối tắt trên máy người dùng
+
+Giải nén vào thư mục cố định trên máy rồi mở `BatchOverlayTool.exe` của bản mới một lần. Tool kiểm tra các bản cài trong `%LOCALAPPDATA%\Programs` và các lối tắt trên Desktop, trong menu Start của tài khoản Windows hiện tại. Những lối tắt trỏ tới bản cũ nhận diện được sẽ chuyển sang bản đang mở, kể cả khi lối tắt đã đổi tên. Việc này hoạt động khi mất mạng.
+
+Vào **Cập nhật phần mềm** để xem kết quả hoặc bấm **Quét lại lối tắt**. Thư mục cài cũ vẫn được giữ. Các lối tắt ban đầu được sao lưu trong `%LOCALAPPDATA%\BatchOverlayTool\shortcut-backups`. Tool bỏ qua Startup, bản bằng hoặc mới hơn, bản không nhận diện được và lối tắt dự phòng `previous-version.lnk`. Các biểu tượng ghim trên thanh tác vụ và lối tắt dùng chung của máy nằm ngoài phạm vi quét.
 
 ## 1 · Làm oppa video
 

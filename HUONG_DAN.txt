@@ -1,4 +1,4 @@
-BATCH OVERLAY TOOL v5.27 CHO WINDOWS 64 BIT
+BATCH OVERLAY TOOL v5.28 CHO WINDOWS 64 BIT
 
 DÙNG LẦN ĐẦU
 
@@ -220,6 +220,20 @@ Trước khi thoát, bấm “Lưu dự án…” để tạo tệp
 dung phụ đề và đường dẫn. Giữ nguyên vị trí tệp gốc vì ảnh, video
 và âm thanh không được đóng gói vào dự án. Kiểm tra đường dẫn và
 nội dung riêng tư trước khi chia sẻ dự án.
+
+LỐI TẮT CỦA BẢN CŨ
+
+Giải nén trọn bộ vào thư mục cố định trên ổ đĩa của máy. Mở
+BatchOverlayTool.exe của bản mới một lần. Tool tự tìm các bản
+đã cài và chuyển lối tắt của bản cũ ở Desktop và trong menu Start
+của tài khoản Windows hiện tại. Quá trình này hoạt động cả khi
+không có mạng. Tên lối tắt và phím tắt vẫn giữ nguyên.
+
+Mở “Cập nhật phần mềm” để xem số lối tắt đã chuyển. Bấm “Quét lại
+lối tắt” nếu vừa thêm một lối tắt khác. Tool giữ nguyên các bản
+cũ và bỏ qua thư mục Startup, bản mới hơn, lối tắt dự phòng và
+những bản không xác định được phiên bản. Bản sao lối tắt đã đổi
+nằm trong %LOCALAPPDATA%\BatchOverlayTool\shortcut-backups.
 
 CẬP NHẬT
 

@@ -1837,6 +1837,7 @@ if tk is not None:
             self.refresh_queue()
             self.reload_dirs()
             threading.Thread(target=self.detect_thread, daemon=True).start()
+            update_ui.scan_shortcuts(self)
             update_ui.schedule_startup_check(self)
 
         def commit_presets(self, presets, selected):
@@ -4386,6 +4387,26 @@ if __name__ == '__main__':
                         or story_groups.read_queue(editor.group_queue.path) or blank['source']
                         or blank['subtitles']['style']['font'] != 'Calibri'):
                     raise RuntimeError('Workspace reset check failed.')
+                if os.name == 'nt' and getattr(sys, 'frozen', False):
+                    # Exercise the packaged shell bindings only inside the temporary profile.
+                    import client_shortcuts
+                    import windows_links
+                    programs = temp / 'Programs'
+                    old = programs / 'BatchOverlayTool_v5.17' / 'BatchOverlayTool'
+                    (old / '_internal').mkdir(parents=True)
+                    (old / 'ffmpeg' / 'bin').mkdir(parents=True)
+                    for relative in ('BatchOverlayTool.exe', 'ffmpeg/bin/ffmpeg.exe', 'ffmpeg/bin/ffprobe.exe'):
+                        (old / relative).touch()
+                    (old / 'HUONG_DAN.txt').write_text('BATCH OVERLAY TOOL v5.17 CHO WINDOWS 64 BIT')
+                    desktop = temp / 'Desktop'
+                    desktop.mkdir()
+                    shortcut = desktop / 'Lối tắt thử.lnk'
+                    windows_links.redirect(shortcut, None, old / client_shortcuts.EXE, None)
+                    check = client_shortcuts.migrate_shortcuts(
+                        sys.executable, updater.CURRENT_VERSION, programs=programs,
+                        desktop=desktop, start_menu=temp / 'Start Menu')
+                    if check['updated'] != 1 or windows_links.read_target(shortcut) != Path(sys.executable):
+                        raise RuntimeError('Shortcut migration check failed.')
             root.update()
             root.destroy()
             for binary in (FFMPEG, FFPROBE):
@@ -4397,6 +4418,7 @@ if __name__ == '__main__':
                       'folder_profiles': True, 'story_queue': True, 'two_line_captions': True,
                       'reset_on_exit': True, 'caption_font': blank['subtitles']['style']['font'],
                       'ui_font': ui_font(10)[0],
+                      'shortcut_migration': os.name == 'nt' and bool(getattr(sys, 'frozen', False)),
                       'python_bundled': bool(getattr(sys, 'frozen', False))}
         except Exception as exc:
             report['error'] = str(exc)

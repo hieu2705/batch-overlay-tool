@@ -17,7 +17,7 @@ import zipfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-CURRENT_VERSION = '5.27'
+CURRENT_VERSION = '5.28'
 REPOSITORY = 'hieu2705/batch-overlay-tool'
 RELEASES = f'https://github.com/{REPOSITORY}/releases'
 ASSET = 'BatchOverlayTool-Windows-x64.zip'
@@ -236,56 +236,29 @@ def stage_release(release, zip_path, cancel_event, progress):
             return target / app.name / 'BatchOverlayTool.exe'
 
 
-# Use the Windows shell's Desktop location (also works with redirected Desktops).
-# The script is constant. All paths are passed as data, never as PowerShell code.
-_SHORTCUT = r"""
-$ErrorActionPreference = 'Stop'
-$ws = New-Object -ComObject WScript.Shell
-$desktop = $ws.SpecialFolders.Item('Desktop')
-if ($env:BOT_TEST_DESKTOP) { $desktop = $env:BOT_TEST_DESKTOP }
-$parent = Split-Path -LiteralPath $env:BOT_NEW_EXE
-$defaultLink = Join-Path $desktop 'Batch Overlay Tool.lnk'
-$link = $null
-foreach ($leaf in @('Batch Overlay Tool.lnk', 'Batch Overlay Tool v5.6.lnk')) {
-    $candidate = Join-Path $desktop $leaf
-    if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and
-        ($ws.CreateShortcut($candidate).TargetPath -eq $env:BOT_OLD_EXE)) {
-        $link = $candidate
-        break
-    }
-}
-if (!$link) {
-    $link = $defaultLink
-    if (Test-Path -LiteralPath $link) { $link = Join-Path $desktop 'Batch Overlay Tool (updated).lnk' }
-    if ((Test-Path -LiteralPath $link) -and $ws.CreateShortcut($link).TargetPath -ne $env:BOT_OLD_EXE) {
-        throw 'Name already in use'
-    }
-}
-$tmp = Join-Path $desktop ([guid]::NewGuid().ToString()+'.lnk')
-try {
-    $s = $ws.CreateShortcut($tmp)
-    $s.TargetPath = $env:BOT_NEW_EXE
-    $s.WorkingDirectory = $parent
-    $s.IconLocation = $env:BOT_NEW_EXE + ',0'
-    $s.Description = 'Batch Overlay Tool'
-    $s.Save()
-    if ($ws.CreateShortcut($tmp).TargetPath -ne $env:BOT_NEW_EXE) { throw 'Shortcut mismatch' }
-    if (Test-Path -LiteralPath $link) {
-        Copy-Item -LiteralPath $link -Destination (Join-Path $parent 'previous-version.lnk')
-    }
-    Move-Item -LiteralPath $tmp -Destination $link -Force
-} finally {
-    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
-}
-"""
-
-
 def switch_shortcut(old_exe, new_exe, *, desktop=None):
-    ps = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    env = dict(os.environ, BOT_NEW_EXE=str(new_exe), BOT_OLD_EXE=str(old_exe),
-               BOT_TEST_DESKTOP=str(desktop) if desktop else '')
-    subprocess.run([ps, '-NoProfile', '-NonInteractive', '-Command', _SHORTCUT],
-                   env=env, creationflags=NOWIN, timeout=20, check=True, capture_output=True)
+    """Keep an entry point for upgrades, even without an existing Desktop shortcut."""
+    import windows_links as links
+    desktop = Path(desktop) if desktop else links.special_folder(16)
+    old_exe, new_exe = Path(old_exe), Path(new_exe)
+    main = desktop / 'Batch Overlay Tool.lnk'
+    other = desktop / 'Batch Overlay Tool (updated).lnk'
+    backup = new_exe.parent / 'previous-version.lnk'
+    for path in (main, desktop / 'Batch Overlay Tool v5.6.lnk', other):
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            target = links.read_target(path)
+        except OSError:
+            continue
+        if target == new_exe:
+            return
+        if target == old_exe and links.redirect(path, old_exe, new_exe, backup):
+            return
+    for path in (main, other, *(desktop / f'Batch Overlay Tool (updated {i}).lnk' for i in range(2, 100))):
+        if not path.exists() and links.redirect(path, None, new_exe, None):
+            return
+    raise OSError('Tên lối tắt trên Desktop đã được sử dụng.')
 
 
 def activate(old_dir, new_exe):

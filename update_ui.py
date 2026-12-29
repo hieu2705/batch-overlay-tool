@@ -1,4 +1,5 @@
 """Non-blocking update dialog. All Tk operations run on the app's UI thread."""
+import sys
 import threading
 import time
 import tkinter as tk
@@ -6,6 +7,47 @@ from tkinter import messagebox, ttk
 from ui_fonts import ui_font
 
 import updater
+import client_shortcuts
+
+
+def scan_shortcuts(app):
+    """Use the running Windows build, independently of GitHub or network availability."""
+    if (sys.platform != 'win32' or not getattr(sys, 'frozen', False)
+            or getattr(app, '_scanning_links', False) or app.update_busy or app._closing):
+        return
+    if not hasattr(app, 'shortcut_status'):
+        app.shortcut_status = tk.StringVar(app)
+    app.shortcut_status.set('Đang tìm lối tắt cũ trên Desktop và trong Start Menu…')
+    app._scanning_links = True
+    exe, version = sys.executable, updater.CURRENT_VERSION
+
+    def finish(message, backup=None):
+        app._scanning_links = False
+        if app._closing:
+            return
+        app.shortcut_status.set(message)
+        app.log(message)
+        if backup:
+            app.log('Bản sao lối tắt cũ nằm tại ' + backup)
+
+    def scan():
+        try:
+            result = client_shortcuts.migrate_shortcuts(exe, version)
+            count = result['updated']
+            text = f"Tìm thấy {result['found']} bản cũ. "
+            text += (f'Đã chuyển {count} lối tắt sang v{version}.' if count
+                     else 'Không có lối tắt cần chuyển.')
+            if result['failed']:
+                text = (f"Đã chuyển {count} lối tắt sang v{version}. "
+                        f"Chưa chuyển được {result['failed']} lối tắt.")
+            app.post(lambda: finish(text, result['backup']))
+        except Exception as exc:
+            app.post(lambda detail=str(exc): finish(f'Chưa quét được lối tắt. {detail}'))
+
+    try:
+        threading.Thread(target=scan, daemon=True).start()
+    except RuntimeError as exc:
+        finish(f'Chưa quét được lối tắt. {exc}')
 
 
 def schedule_startup_check(app):
@@ -111,6 +153,12 @@ class UpdateWindow(tk.Toplevel):
         self.style_notes()
         self.hint = ttk.Label(body, style='Muted.TLabel', wraplength=540, justify='left')
         self.hint.pack(fill='x', pady=(0, 8))
+        if hasattr(app, 'shortcut_status'):
+            local = ttk.LabelFrame(body, text=' Lối tắt trên Desktop và trong Start Menu ', padding=7)
+            local.pack(fill='x', pady=(0, 12))
+            ttk.Button(local, text='Quét lại lối tắt', command=lambda: scan_shortcuts(app)).pack(side='right')
+            ttk.Label(local, textvariable=app.shortcut_status, wraplength=385, justify='left').pack(
+                side='left', fill='x', expand=True, padx=(0, 6))
 
         actions = self.actions = ttk.Frame(body)
         self.check_btn = ttk.Button(actions, text='Kiểm tra lại', command=lambda: self.start('check'))
