@@ -12,11 +12,18 @@ def job(project=None):
                 error='', status='')
 
 
-def session():
-    return dict(format='story-1', folders=['', '', ''], index=0, jobs=[job()])
+def session(motions=()):
+    """A blank workspace can keep imported Effects without selecting any of them."""
+    item = job()
+    library = item['project']['motions']
+    existing = {m['name'] for m in library}
+    library.extend(deepcopy(m) for m in motions if m['name'] not in existing)
+    return dict(format='story-1', folders=['', '', ''], index=0, jobs=[item])
 
 
 def validate_session(data):
+    if not isinstance(data.get('fx_folder', ''), str) or '\x00' in data.get('fx_folder', ''):
+        raise ValueError('Thư mục hiệu ứng không hợp lệ.')
     if data.get('format') != 'story-1' or not isinstance(data['folders'], list) or len(data['folders']) != 3 or not all(
             isinstance(path, str) for path in data['folders']):
         raise ValueError('Dự án không đúng định dạng.')
@@ -78,6 +85,20 @@ def share_layout(data):
         shared['layers'][0]['path'] = own['layers'][0]['path']
         shared['subtitles']['cues'] = own['subtitles']['cues']
         item.update(project=shared, status='')
+
+
+def share_subtitles(data, source=None):
+    """Share display settings without loading or replacing any video's cues."""
+    current = source if source is not None else data['jobs'][data['index']]['project']['subtitles']
+    style = {'two_lines': True, **current['style']}
+    for i, item in enumerate(data['jobs']):
+        if source is None and i == data['index']:
+            continue
+        own = item['project']['subtitles']
+        if own['enabled'] != current['enabled'] or {'two_lines': True, **own['style']} != style:
+            item['status'] = ''
+            item.pop('queue_file', None)
+        own.update(enabled=current['enabled'], style=deepcopy(style))
 
 
 def plan_motion(motions, preset, row):

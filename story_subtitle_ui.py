@@ -3,6 +3,7 @@ from bisect import bisect_right
 import math
 import tkinter as tk
 from tkinter import colorchooser, filedialog, font, messagebox, simpledialog, ttk
+from ui_fonts import ui_font
 
 import story_captions as captions
 
@@ -45,7 +46,7 @@ class _CueEditor(simpledialog.Dialog):
         style = ttk.Style(self)
         fg = style.lookup('TLabel', 'foreground') or 'black'
         self.text = tk.Text(body, width=48, height=5, wrap='word', undo=True,
-                            font=('Segoe UI', 10), padx=6, pady=6, relief='flat',
+                            font=ui_font(10), padx=6, pady=6, relief='flat',
                             bg=style.lookup('TEntry', 'fieldbackground') or 'white',
                             fg=fg, insertbackground=fg)
         self.text.insert('1.0', self.cue['text'])
@@ -75,7 +76,7 @@ class _CueEditor(simpledialog.Dialog):
 
 
 class SubtitlePanel(ttk.Frame):
-    def __init__(self, parent, changed, seek):
+    def __init__(self, parent, changed, seek, apply_all):
         super().__init__(parent, padding=6)
         self.changed, self.seek = changed, seek
         self.enabled = tk.BooleanVar(self, True)
@@ -93,6 +94,18 @@ class SubtitlePanel(ttk.Frame):
         ttk.Label(sync, text='Dịch thời gian (s)').grid(row=0, column=0, sticky='w')
         self._number(sync, 'delay', 0, 1, -86400, 86400, .1)
         ttk.Label(sync, text='Âm sớm hơn, dương muộn hơn', style='Muted.TLabel').grid(row=0, column=2)
+        self._vars['two_lines'] = tk.BooleanVar(self, True)
+        self.two_lines_btn = ttk.Checkbutton(top, text='Tối đa 2 dòng', variable=self._vars['two_lines'],
+            command=lambda: self._set('two_lines', self._vars['two_lines'].get()))
+        self.two_lines_btn.pack(side='left', padx=8)
+        share = ttk.Frame(self)
+        share.pack(fill='x', pady=(0, 8))
+        self.share_btn = ttk.Button(share, text='Áp dụng phụ đề cho tất cả', style='Accent.TButton',
+                                    command=apply_all)
+        self.share_btn.pack(side='left')
+        self.include_queue = tk.BooleanVar(self, False)
+        self.queue_btn = ttk.Checkbutton(share, text='Cả các bộ trong hàng đợi', variable=self.include_queue)
+        self.queue_btn.pack(side='left', padx=(10, 0))
         tabs = ttk.Notebook(self)
         tabs.pack(fill='both', expand=True)
         content = ttk.Frame(tabs, padding=8)
@@ -173,8 +186,9 @@ class SubtitlePanel(ttk.Frame):
             row, col = divmod(i, 2)
             ttk.Label(fields, text=label).grid(row=row, column=2*col, sticky='w')
             self._number(fields, key, row, 2*col+1, lo, hi)
-        ttk.Label(parent, style='Muted.TLabel', wraplength=420,
-                  text='Cỡ chữ, viền và đệm tính theo pixel ở 1080p. Đặt độ đậm nền bằng 0 để ẩn nền chữ.'
+        ttk.Label(parent, style='Muted.TLabel', wraplength=455,
+                  text='Khi giới hạn 2 dòng, tool cân lại câu dài và thu nhỏ chữ nếu cần. '
+                       'Cỡ chữ, viền và đệm tính theo pixel ở 1080p.'
                   ).pack(anchor='w', pady=8)
 
     def _number(self, parent, key, row, col, lo, hi, step=1):
@@ -230,7 +244,7 @@ class SubtitlePanel(ttk.Frame):
             self._style = style
             for key, var in self._vars.items():
                 value = style[key]
-                var.set(str(value) if key not in ('font', 'bold') else value)
+                var.set(str(value) if key not in ('font', 'bold', 'two_lines') else value)
             for key in self._colors:
                 self._swatch(key)
         finally:

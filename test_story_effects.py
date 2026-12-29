@@ -98,6 +98,35 @@ class OverlayTests(unittest.TestCase):
             self.assertEqual(item['project']['layers'][-1]['path'],str(self.a))
         self.assertIsNot(jobs[0]['project']['layers'][-1],jobs[1]['project']['layers'][-1])
 
+    def test_file_per_queued_set_is_atomic_and_preserves_other_settings(self):
+        fx.set_effect(self.current, self.a, green=False)
+        fx.set_effect(self.other, self.b)
+        self.current['layers'][-1].update(x=63, opacity=75, tolerance=11)
+        self.other['layers'][-1].update(softness=6, tolerance=32)
+        for i, item in enumerate(self.state['jobs']):
+            item.update(status='Xong', queue_file=f'{i}.mp4')
+        before = deepcopy(self.state)
+        changed = fx.with_effect_file(self.state, self.b)
+        self.assertEqual(self.state, before)
+        self.assertEqual(changed['jobs'][1], before['jobs'][1])
+        self.assertEqual(changed['fx_folder'], str(self.b.parent))
+        one, two, three = changed['jobs']
+        self.assertNotIn('queue_file', one)
+        self.assertEqual(one['status'], '')
+        self.assertEqual(one['project']['layers'][-1], dict(self.current['layers'][-1], path=str(self.b)))
+        self.assertEqual(three['project']['layers'][-1]['key'], fx.GREEN)
+        for old, new in zip(before['jobs'], changed['jobs']):
+            self.assertEqual(new['project']['subtitles'], old['project']['subtitles'])
+            self.assertEqual(new['project']['layers'][:4], old['project']['layers'][:4])
+        self.third['layers'].extend(engine.new_layer('effect',str(n)) for n in range(engine.MAX_LAYERS-4))
+        before = deepcopy(self.state)
+        with self.assertRaises(ValueError):
+            fx.with_effect_file(self.state, self.b)
+        self.assertEqual(self.state, before)
+        with self.assertRaises(ValueError):
+            fx.with_effect_file(self.state, self.root/'missing.mp4')
+        self.assertEqual(self.state, before)
+
 
 if __name__=='__main__':
     unittest.main()

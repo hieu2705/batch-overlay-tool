@@ -3,6 +3,7 @@ from copy import deepcopy
 import threading
 import tkinter as tk
 from tkinter import ttk, simpledialog
+from ui_fonts import ui_font
 from PIL import ImageTk
 import story_render as engine
 from story_subtitle_ui import _clock, _seconds
@@ -188,7 +189,7 @@ class Preview(ttk.Frame):
         self.canvas.delete('all')
         self.canvas.create_text(self.canvas.winfo_width()/2, self.canvas.winfo_height()/2,
                                 text=text[:360], fill='#b9c9df',
-                                font=('Segoe UI', 11), justify='center',
+                                font=ui_font(11), justify='center',
                                 width=max(160, self.canvas.winfo_width() - 46))
         self.tracks()
 
@@ -287,7 +288,7 @@ class Preview(ttk.Frame):
                 ranges = [(obj['start'], obj['end'] or length)] if obj['enabled'] and engine.layer_path(p, obj) else []
             if selected == item:
                 tl.create_rectangle(1, y-11, width+138, y+11, fill='#32415b', outline='')
-            tl.create_text(9, y, anchor='w', text=name, font=('Segoe UI', 9), fill='#eef3fa')
+            tl.create_text(9, y, anchor='w', text=name, font=ui_font(10), fill='#eef3fa')
             tl.create_rectangle(129, y-7, width+129, y+7, fill='#292f3b', outline='')
             last = -1
             for start, end in ranges:

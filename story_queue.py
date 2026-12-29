@@ -5,8 +5,10 @@ import threading
 import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from ui_fonts import ui_font
 
 import story_batch as batch
+import story_effects as effects
 import story_groups as sets
 from story_group_picker import pick_groups
 from story_preview import stamp
@@ -98,7 +100,7 @@ class GroupQueue(ttk.Frame):
 
     def _left(self):
         f = self.pane = ttk.Frame(self.editor, padding=(3, 8, 6, 4))
-        ttk.Label(f, text='Render lần lượt từng bộ', font=('Segoe UI', 14, 'bold')).pack(anchor='w')
+        ttk.Label(f, text='Render lần lượt từng bộ', font=ui_font(14, 'bold')).pack(anchor='w')
         ttk.Label(f, text='Chạy từ trên xuống. Xuất xong toàn bộ video của một bộ mới chuyển sang bộ kế tiếp.',
                   wraplength=560, style='Muted.TLabel').pack(anchor='w', pady=(3, 12))
         bar = ttk.Frame(f)
@@ -107,9 +109,9 @@ class GroupQueue(ttk.Frame):
         self.add_one = self._button(bar, '+ Thêm bộ hiện tại', self.add_current)
         self.summary = ttk.Label(bar, anchor='e', width=14)
         self.summary.pack(side='right', expand=True, fill='x')
-        self.tree = _table(f, [('order', 'STT', 43, True), ('name', 'Bộ thư mục', 100, False),
-                               ('count', 'Đã xuất', 73, True), ('state', 'Trạng thái', 136, False),
-                               ('dest', 'Nơi lưu', 120, False)])
+        self.tree = _table(f, [('order', 'STT', 43, True), ('name', 'Bộ thư mục', 94, False),
+                               ('count', 'Đã xuất', 73, True), ('state', 'Trạng thái', 124, False),
+                               ('fx', 'Hiệu ứng', 137, False), ('dest', 'Nơi lưu', 104, False)])
         self.tree.bind('<<TreeviewSelect>>', self._select)
         self.tree.bind('<Double-1>', self._double)
         actions = ttk.Frame(f)
@@ -123,21 +125,24 @@ class GroupQueue(ttk.Frame):
         self.hint.pack(fill='x')
 
     def _details(self):
-        self.heading = ttk.Label(self, width=36, font=('Segoe UI', 11, 'bold'))
+        self.heading = ttk.Label(self, width=36, font=ui_font(11, 'bold'))
         self.heading.pack(fill='x', pady=(1, 8))
         paths = ttk.Frame(self)
         paths.pack(fill='x')
         paths.columnconfigure(1, weight=1)
         self.paths = []
-        for i, title in enumerate(('Nguồn', 'Ảnh', 'Phụ đề', 'Nơi lưu')):
+        for i, title in enumerate(('Nguồn', 'Ảnh', 'Phụ đề', 'Nơi lưu', 'Hiệu ứng')):
             ttk.Label(paths, text=title).grid(row=i, column=0, sticky='w', padx=(0, 8), pady=3)
             var = tk.StringVar(self)
             self.paths.append(var)
             ttk.Entry(paths, state='readonly', textvariable=var, width=18).grid(
-                row=i, column=1, columnspan=1 if i == 3 else 2, sticky='ew', pady=2)
+                row=i, column=1, columnspan=1 if i >= 3 else 2, sticky='ew', pady=2)
         self.change = ttk.Button(paths, text='Đổi…', command=self.change_output, width=7)
         self.change.grid(row=3, column=2, padx=(6, 0))
         self.buttons.append(self.change)
+        self.fx_button = ttk.Button(paths, text='Chọn file…', command=self.choose_effect)
+        self.fx_button.grid(row=4, column=2, padx=(6, 0))
+        self.buttons.append(self.fx_button)
         self.detail_tree = _table(self, [('number', 'Số', 42, True), ('video', 'Video', 205, False),
                                          ('state', 'Trạng thái', 215, False)], 'browse')
         self.detail_tree.bind('<<TreeviewSelect>>', self._detail)
@@ -155,7 +160,7 @@ class GroupQueue(ttk.Frame):
 
     def _bottom(self):
         self.bar = ttk.Frame(self.editor)
-        self.now = ttk.Label(self.bar, width=1, anchor='w', font=('Segoe UI', 10, 'bold'))
+        self.now = ttk.Label(self.bar, width=1, anchor='w', font=ui_font(10, 'bold'))
         self.now.pack(side='left', fill='x', expand=True)
         self.selected = self._button(self.bar, 'Render đã chọn', lambda: self.start(True))
         self.run = self._button(self.bar, '▶  RENDER HÀNG ĐỢI', self.start, accent=True)
@@ -203,7 +208,8 @@ class GroupQueue(ttk.Frame):
         else:
             text, tag = 'Sẵn sàng', ''
         output = Path(group['output'])
-        values = (i + 1, group['name'], f'{done}/{count}', text, str(Path(output.parent.name) / output.name))
+        fx_name = Path(self._effect_path([i])).name or '—'
+        values = (i + 1, group['name'], f'{done}/{count}', text, fx_name, str(Path(output.parent.name) / output.name))
         self.tree.item(str(i), values=values, tags=(tag,))
 
     def refresh(self, select=None):
@@ -221,8 +227,8 @@ class GroupQueue(ttk.Frame):
             self.tree.focus(ids[0])
             self.tree.see(ids[0])
         self.summary.config(text=f'{len(self.groups)} bộ  •  {total} video')
-        self.hint.config(text='Giữ Ctrl hoặc Shift để chọn nhiều bộ. Nhấp đúp để chỉnh trong Nguồn. '
-                              'Sau khi sửa, bấm “+ Xếp hàng bộ này” để cập nhật.' if self.groups else
+        self.hint.config(text='Nhấp đúp ô Hiệu ứng để chọn file riêng cho một bộ. '
+                              'Giữ Ctrl hoặc Shift rồi bấm “Chọn file…” để đổi cho nhiều bộ.' if self.groups else
                               'Chọn thư mục cha có các bộ như T18, T19. Mỗi bộ cần thư mục nguon và anh. '
                               'Nếu dùng tên khác, chọn đường dẫn trong Nguồn rồi bấm “+ Xếp hàng bộ này”.')
         self._select()
@@ -233,27 +239,67 @@ class GroupQueue(ttk.Frame):
         self.selected.config(text=f'Render đã chọn ({len(rows)})')
         for button, enabled in ((self.up, single and i > 0), (self.down, single and i+1 < len(self.groups)),
                                 (self.edit, single), (self.change, single), (self.remove, rows), (self.repair, rows),
-                                (self.run, self.groups), (self.selected, rows)):
+                                (self.fx_button, rows), (self.run, self.groups), (self.selected, rows)):
             button.config(state='normal' if enabled and not self.editor.running else 'disabled')
         self.detail_tree.delete(*self.detail_tree.get_children())
         self.displayed = i
         group = self.groups[i] if i is not None else None
         if group:
             data = group['data']
-            self.heading.config(text=f"{group['name']}   •   {len(data['jobs'])} video")
-            paths = [*data['folders'], group['output']]
+            title = f"{group['name']}   •   {len(data['jobs'])} video"
+            self.heading.config(text=title if single else f"Đã chọn {len(rows)} bộ   •   Đang xem {group['name']}")
+            paths = [*data['folders'], group['output'], self._effect_path(rows)]
             for n, item in enumerate(data['jobs']):
                 self.detail_tree.insert('', 'end', iid=str(n))
                 self._file_row(group, n, item)
         else:
             self.heading.config(text='Chọn một bộ để xem từng video')
-            paths = [''] * 4
+            paths = [''] * 5
         for var, path in zip(self.paths, paths):
             var.set(path or '—')
         self._detail()
         if not self.editor.running:
             self.now.config(text=self.summary_text or (
                 'Sẵn sàng xuất theo thứ tự trong bảng' if self.groups else 'Hàng đợi đang trống'))
+
+    def _effect_path(self, rows):
+        files = set()
+        for i in rows:
+            for item in self.groups[i]['data']['jobs']:
+                p = item['project']
+                index = effects.find_effect(p)
+                files.add(p['layers'][index]['path'] if index is not None else '')
+                if len(files) > 1:
+                    return 'Nhiều hiệu ứng khác nhau'
+        return next(iter(files), '')
+
+    def choose_effect(self):
+        rows = self.rows()
+        if self.editor.running or not rows:
+            return
+        previous = Path(self._effect_path(rows))
+        path = self.editor.choose_effect_file(previous.parent if previous.is_absolute() else None)
+        if not path:
+            return
+        count = sum(len(self.groups[i]['data']['jobs']) for i in rows)
+        target = ', '.join(self.groups[i]['name'] for i in rows[:5])
+        if len(rows) > 5:
+            target += f' và {len(rows)-5} bộ khác'
+        if not messagebox.askyesno('Chọn hiệu ứng cho bộ đã chọn',
+                f'Dùng “{Path(path).name}” cho {count} video thuộc {target}?\n\n'
+                'Giữ thiết lập lớp phủ của từng video. Những dòng đổi hiệu ứng sẽ được xuất lại '
+                'trong lần chạy tiếp theo. Tệp đã xuất vẫn được giữ.', parent=self):
+            return
+        groups = self.groups.copy()
+        try:
+            for i in rows:
+                data = effects.with_effect_file(groups[i]['data'], path, green=self.editor.fx_green.get())
+                groups[i] = dict(groups[i], data=data)
+        except (OSError, ValueError) as exc:
+            messagebox.showwarning('Kiểm tra hiệu ứng', str(exc), parent=self)
+            return
+        if self._commit(groups, rows):
+            self._notify(f'Đã chọn {Path(path).name} cho {len(rows)} bộ.')
 
     def _file_row(self, group, n, item):
         status = item['status']
@@ -285,6 +331,7 @@ class GroupQueue(ttk.Frame):
             messagebox.showerror('Không lưu được hàng đợi', str(exc), parent=self.editor)
             return False
         self.groups = groups
+        self.editor._sync_subtitle_scope()
         self.summary_text = ''
         self.message = 'Hàng đợi đã lưu.' if groups else 'Thêm bộ thư mục để bắt đầu.'
         self.editor.progress['value'] = 0
@@ -364,8 +411,15 @@ class GroupQueue(ttk.Frame):
         self.add_groups(groups)
 
     def _double(self, event):
-        if self.tree.identify_row(event.y):
-            self.open_group()
+        row = self.tree.identify_row(event.y)
+        if not row or self.editor.running:
+            return
+        if self.tree.identify_column(event.x) == '#5':
+            self.tree.focus(row)
+            self.tree.selection_set(row)
+            self.choose_effect()
+            return 'break'
+        self.open_group()
 
     def open_group(self):
         if self.editor.running or len(self.rows()) != 1:

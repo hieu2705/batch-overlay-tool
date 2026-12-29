@@ -43,6 +43,22 @@ def remove_effect(project):
         del project['layers'][index]
 
 
+def with_effect_file(data, path, green=True):
+    """Change the file for one queued set, retaining individual keying and placement."""
+    result = deepcopy(data)
+    for item in result['jobs']:
+        p = item['project']
+        index = find_effect(p)
+        old = p['layers'][index].copy() if index is not None else None
+        key = green if old is None else old['key'].upper() == GREEN
+        position = set_effect(p, path, green=key)
+        if old != p['layers'][position]:
+            item['status'] = ''
+            item.pop('queue_file', None)
+    result['fx_folder'] = str(Path(path).absolute().parent)
+    return result
+
+
 def share_effect(data):
     current = data['jobs'][data['index']]['project']
     index = find_effect(current)

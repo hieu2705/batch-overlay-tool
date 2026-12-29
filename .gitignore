@@ -8,6 +8,7 @@ Do-toc-do-v*/
 batch_overlay_tool_config.json
 batch_overlay_tool_presets.json
 batch_overlay_story*.json
+Phien-truoc/
 *.story.json
 *.prfpset
 self-test.json

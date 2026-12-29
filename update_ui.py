@@ -3,6 +3,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
+from ui_fonts import ui_font
 
 import updater
 
@@ -89,7 +90,7 @@ class UpdateWindow(tk.Toplevel):
 
         body = ttk.Frame(self, padding=18)
         body.pack(fill='both', expand=True)
-        ttk.Label(body, text=heading, font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        ttk.Label(body, text=heading, font=ui_font(13, 'bold')).pack(anchor='w')
         self.versions = ttk.Label(body, style='Muted.TLabel')
         self.versions.pack(anchor='w', pady=(4, 14))
         self.status = ttk.Label(body, wraplength=540, justify='left')
@@ -101,7 +102,7 @@ class UpdateWindow(tk.Toplevel):
         box = ttk.LabelFrame(body, text=' Thay đổi trong phiên bản mới nhất ', padding=6)
         box.pack(fill='both', expand=True, pady=(12, 8))
         self.notes = tk.Text(box, width=56, height=7, wrap='word', relief='flat',
-                             font=('Segoe UI', 10), state='disabled', padx=6, pady=6)
+                             font=ui_font(10), state='disabled', padx=6, pady=6)
         scroll = ttk.Scrollbar(box, command=self.notes.yview)
         self.notes.config(yscrollcommand=scroll.set)
         scroll.pack(side='right', fill='y')

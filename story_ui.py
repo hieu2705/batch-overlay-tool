@@ -7,6 +7,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import ttk, colorchooser, filedialog, messagebox
+from ui_fonts import ui_font
 
 import psutil
 
@@ -43,6 +44,7 @@ class StoryEditor(ttk.Frame):
         self.queue_scan_paused = False
         self.motion_dir = None
         self.fx_dir = None
+        self.fx_folder = tk.StringVar(self)
         self.fx_files = []
         self.folder_controls = []
         self.data = batch.session()
@@ -66,7 +68,7 @@ class StoryEditor(ttk.Frame):
         self.tabs.grid(row=1, column=1, sticky='nsew', pady=(4, 6))
         self.source = ttk.Frame(self.tabs, padding=9)
         self.layer = LayerPanel(self.tabs, self.changed)
-        self.subs = SubtitlePanel(self.tabs, self._captions_changed, self.preview.seek)
+        self.subs = SubtitlePanel(self.tabs, self._captions_changed, self.preview.seek, self._share_subtitles)
         self.subs.on_import = self._import_sub
         self.output = ttk.Frame(self.tabs, padding=10)
         for tab, title in ((self.source, 'Nguồn'), (self.layer, 'Lớp & hiệu ứng'),
@@ -100,7 +102,7 @@ class StoryEditor(ttk.Frame):
         self.open_button = ttk.Button(bar, text='Mở dự án…', command=self.open)
         self.open_button.pack(side='left', padx=5)
         ttk.Button(bar, text='Lưu dự án…', command=self.save_as).pack(side='left')
-        self.active_name = ttk.Label(bar, width=25, font=('Segoe UI', 10, 'bold'), anchor='center')
+        self.active_name = ttk.Label(bar, width=25, font=ui_font(10, 'bold'), anchor='center')
         self.active_name.pack(side='left', fill='x', expand=True, padx=8)
         self.motion_button = ttk.Button(bar, text='Nhập Effects (.prfpset)…', command=self.motion)
         self.motion_button.pack(side='left', padx=6)
@@ -142,7 +144,7 @@ class StoryEditor(ttk.Frame):
         f = self.source
         f.columnconfigure(1, weight=1)
         f.rowconfigure(6, weight=1)
-        ttk.Label(f, text='Tự ghép theo số khi đủ 3 thư mục', font=('Segoe UI', 10, 'bold')).grid(
+        ttk.Label(f, text='Tự ghép theo số khi đủ 3 thư mục', font=ui_font(10, 'bold')).grid(
             row=0, column=0, columnspan=2, sticky='w', pady=(0, 3))
         self.scan_button = ttk.Button(f, text='Quét lại', command=self.scan)
         self.scan_button.grid(row=0, column=2, sticky='ew', padx=(6, 0), pady=(0, 3))
@@ -157,7 +159,7 @@ class StoryEditor(ttk.Frame):
         pair.grid(row=4, column=0, columnspan=3, sticky='ew', pady=(6, 7))
         line = ttk.Frame(pair)
         line.pack(fill='x', pady=(0, 7))
-        ttk.Label(line, text='Effects', font=('Segoe UI', 9, 'bold')).pack(side='left', padx=(0, 5))
+        ttk.Label(line, text='Effects', font=ui_font(10, 'bold')).pack(side='left', padx=(0, 5))
         self.photo_browse = ttk.Button(line, text='Chọn .prfpset…', command=lambda: self.motion(inline=True))
         self.photo_browse.pack(side='left', padx=(0, 5))
         self.photo_motion = ttk.Combobox(line, state='readonly', width=11, height=12)
@@ -166,10 +168,19 @@ class StoryEditor(ttk.Frame):
         ttk.Button(line, text='Chỉnh…', width=7, command=self._photo_controls).pack(side='left', padx=5)
         self.photo_share = ttk.Button(line, text='Áp dụng cho mọi ảnh', command=self._share_photo)
         self.photo_share.pack(side='right')
+        folder = ttk.Frame(pair)
+        folder.pack(fill='x', pady=(0, 4))
+        ttk.Label(folder, text='Thư mục FX').pack(side='left', padx=(0, 8))
+        self.fx_entry = ttk.Entry(folder, textvariable=self.fx_folder, width=25)
+        self.fx_entry.pack(side='left', fill='x', expand=True)
+        self.fx_entry.bind('<Return>', self._enter_fx_folder)
+        self.fx_entry.bind('<FocusOut>', self._enter_fx_folder)
+        self.fx_browse = ttk.Button(folder, text='Chọn thư mục…', command=self._browse_fx_folder)
+        self.fx_browse.pack(side='left', padx=(6, 0))
         fx = ttk.Frame(pair)
         fx.pack(fill='x')
-        ttk.Label(fx, text='MP4 / PNG', font=('Segoe UI', 9, 'bold')).pack(side='left', padx=(0, 5))
-        self.fx_button = ttk.Button(fx, text='+ Thêm hiệu ứng…', command=self._pick_effect, style='Accent.TButton')
+        ttk.Label(fx, text='MP4 / PNG', font=ui_font(10, 'bold')).pack(side='left', padx=(0, 5))
+        self.fx_button = ttk.Button(fx, text='Chọn file…', command=self._pick_effect, style='Accent.TButton')
         self.fx_button.pack(side='left')
         self.fx_combo = ttk.Combobox(fx, state='readonly', width=12, height=10, postcommand=self._list_effects)
         self.fx_combo.pack(side='left', fill='x', expand=True, padx=5)
@@ -220,7 +231,7 @@ class StoryEditor(ttk.Frame):
     def _output(self):
         f = self.output
         f.columnconfigure(1, weight=1)
-        ttk.Label(f, text='Video và tiếng nguồn', font=('Segoe UI', 11, 'bold')).grid(
+        ttk.Label(f, text='Video và tiếng nguồn', font=ui_font(11, 'bold')).grid(
             row=0, column=0, columnspan=2, sticky='w')
         self.media_info = ttk.Label(f, text='', style='Muted.TLabel', width=40)
         self.media_info.grid(row=1, column=0, columnspan=2, sticky='ew', pady=(3, 9))
@@ -389,6 +400,51 @@ class StoryEditor(ttk.Frame):
             self.p['subtitles'] = self.subs.get()
             self.changed()
 
+    def _sync_subtitle_scope(self):
+        queued = bool(self.group_queue.groups)
+        if not queued:
+            self.subs.include_queue.set(False)
+        self.subs.queue_btn.config(state='normal' if queued and not self.running else 'disabled')
+        available = len(self.data['jobs']) > 1 or queued
+        self.subs.share_btn.config(state='normal' if available and not self.running else 'disabled')
+
+    def _share_subtitles(self):
+        if self.running or self.loading:
+            return
+        if self.scan_timer is not None or (not self._blank() and self._folders_changed()):
+            self.status('Đường dẫn đã đổi. Kiểm tra danh sách trong Nguồn trước khi áp dụng phụ đề.')
+            return
+        queue = self.group_queue
+        include = self.subs.include_queue.get() and bool(queue.groups)
+        count = len(self.data['jobs'])
+        if count < 2 and not include:
+            self.status('Chọn “Cả các bộ trong hàng đợi” để dùng kiểu phụ đề này cho các bộ đã xếp.')
+            return
+        scope = f'{count} video trong bộ hiện tại' if not self._blank() else 'dòng mẫu'
+        if include:
+            scope += f' và {len(queue.groups)} bộ trong hàng đợi'
+        msg = (f'Áp dụng thiết lập phụ đề cho {scope}?\n\n'
+               'Sao chép chế độ hiện chữ, giới hạn dòng, kiểu chữ, vị trí và độ dịch thời gian. '
+               'Mỗi video giữ nguyên lời thoại, mốc gốc, ảnh và hiệu ứng.')
+        if include:
+            msg += '\n\nCác video có thiết lập thay đổi sẽ được xuất lại khi chạy hàng đợi. Tệp cũ vẫn được giữ.'
+        if not messagebox.askyesno('Áp dụng phụ đề cho tất cả', msg, parent=self):
+            return
+        if include:
+            groups = deepcopy(queue.groups)
+            for group in groups:
+                batch.share_subtitles(group['data'], self.p['subtitles'])
+            if not queue._commit(groups, queue.rows()):
+                return
+            self.subs.include_queue.set(False)
+        batch.share_subtitles(self.data)
+        for i in range(count):
+            self._row(i)
+        self._count()
+        if self.persist():
+            self.status(f'Đã áp dụng phụ đề cho {scope}.')
+        self.preview.refresh()
+
     def _sync_photo_motion(self):
         names = [m['name'] for m in self.p['motions']]
         names.sort(key=lambda name: name in BUILTIN_NAMES)
@@ -400,11 +456,54 @@ class StoryEditor(ttk.Frame):
         index = effects.find_effect(self.p)
         current = self.p['layers'][index]['path'] if index is not None else ''
         folder = getattr(self.app, 'vars', {}).get('fx_dir')
-        for value in (Path(current).parent if current else None, self.fx_dir,
+        for value in (self.data.get('fx_folder'), Path(current).parent if current else None, self.fx_dir,
                       folder.get() if folder is not None else ''):
             if value and Path(value).is_dir():
                 return Path(value)
         return None
+
+    def _browse_fx_folder(self):
+        if self.running:
+            return
+        pending = self.scan_timer is not None
+        if pending:
+            self._cancel_scan()
+        try:
+            folder = filedialog.askdirectory(parent=self, title='Chọn thư mục chứa hiệu ứng MP4 hoặc ảnh',
+                                              initialdir=str(self._effect_folder() or ''), mustexist=True)
+            if folder:
+                self.fx_folder.set(folder)
+                self._enter_fx_folder()
+        finally:
+            if pending:
+                self._queue_scan()
+
+    def _enter_fx_folder(self, event=None):
+        if self.loading or self.running:
+            return
+        value = self.fx_folder.get().strip().strip('"')
+        folder = Path(value)
+        try:
+            if value and folder.is_file():
+                self._apply_effect(folder)
+                self._list_effects()
+                return
+            if not value or not folder.is_dir():
+                raise ValueError('Kiểm tra thư mục hiệu ứng hoặc chọn file MP4/PNG.')
+            folder = folder.resolve()
+            if str(folder) == self.data.get('fx_folder') and event and event.type == tk.EventType.FocusOut:
+                return
+            self.fx_dir = folder
+            self.data['fx_folder'] = str(folder)
+            self.fx_folder.set(str(folder))
+            self._list_effects()
+            self._sync_effect()
+            self.defer_save()
+            self.status(f'{len(self.fx_files)} tệp hiệu ứng. Chọn trong danh sách MP4 / PNG.'
+                        if self.fx_files else 'Thư mục chưa có video hoặc ảnh hiệu ứng.')
+        except (ValueError, OSError) as exc:
+            self.fx_folder.set(str(self._effect_folder() or ''))
+            self.status(str(exc))
 
     def _list_effects(self):
         folder = self._effect_folder()
@@ -422,10 +521,12 @@ class StoryEditor(ttk.Frame):
         i = effects.find_effect(self.p)
         layer = self.p['layers'][i] if i is not None else None
         path = layer['path'] if layer else ''
-        self.fx_combo.set(Path(path).name if path else 'Chọn nhanh…')
+        label = Path(path).name if path else 'Chọn nhanh…'
+        if path and self.fx_folder.get() and Path(path).parent != Path(self.fx_folder.get()):
+            label = 'Đang dùng • ' + str(path)
+        self.fx_combo.set(label)
         self.fx_combo.config(state='disabled' if self.running else 'readonly')
-        self.fx_button.config(text='Đổi hiệu ứng…' if path else '+ Thêm hiệu ứng…',
-                              state='disabled' if self.running else 'normal')
+        self.fx_button.config(state='disabled' if self.running else 'normal')
         self.fx_key.config(state='disabled' if self.running else 'normal')
         if layer:
             self.fx_green.set(layer['key'].upper() == effects.GREEN)
@@ -452,11 +553,14 @@ class StoryEditor(ttk.Frame):
             if pending:
                 self._queue_scan()
 
-    def _pick_effect(self):
+    def choose_effect_file(self, folder=None):
         videos = ' '.join('*' + ext for ext in sorted(effects.VIDEOS))
         images = ' '.join('*' + ext for ext in sorted(engine.IMAGES))
-        path = self._ask_effect_file('Chọn video hoặc ảnh làm lớp phủ', self._effect_folder(),
+        return self._ask_effect_file('Chọn video hoặc ảnh làm lớp phủ', folder or self._effect_folder(),
                     [('Video và ảnh', f'{videos} {images}'), ('Video', videos), ('Ảnh', images)])
+
+    def _pick_effect(self):
+        path = self.choose_effect_file()
         if path:
             self._apply_effect(Path(path))
             self._list_effects()
@@ -467,10 +571,13 @@ class StoryEditor(ttk.Frame):
         try:
             i = effects.set_effect(self.p, path, green=self.fx_green.get())
         except (OSError, ValueError) as exc:
+            self.fx_folder.set(str(self._effect_folder() or ''))
             self._sync_effect()
             messagebox.showerror('Hiệu ứng phủ', str(exc), parent=self)
             return
-        self.fx_dir = path.parent
+        self.fx_dir = path.absolute().parent
+        self.data['fx_folder'] = str(self.fx_dir)
+        self.fx_folder.set(str(self.fx_dir))
         self.layer.select(i)
         self.preview.scroll = max(0, i-3)
         self.changed()
@@ -663,8 +770,11 @@ class StoryEditor(ttk.Frame):
             self.item['error'] = 'Lỗi phụ đề • ' + str(exc)
         self.layer.load(self.p)
         self._sync_photo_motion()
+        self.fx_folder.set(str(self._effect_folder() or ''))
+        self._list_effects()
         self._sync_effect()
         self.subs.load(self.p['subtitles'])
+        self._sync_subtitle_scope()
         for k, v in self.values.items():
             value = self.p[k]
             v.set(ENCODERS[value] if k == 'encoder' else value)
@@ -749,11 +859,7 @@ class StoryEditor(ttk.Frame):
 
     def new(self):
         if not self.running:
-            data = batch.session()
-            library = data['jobs'][0]['project']['motions']
-            existing = {m['name'] for m in library}
-            library.extend(deepcopy(m) for m in self.p['motions'] if m['name'] not in existing)
-            self._replace(data)
+            self._replace(batch.session(self.p['motions']))
 
     def open(self):
         self._cancel_scan()
@@ -792,6 +898,8 @@ class StoryEditor(ttk.Frame):
                 raise ValueError('Thư mục đã chọn chưa có video nguồn.')
             data = batch.session()
             data.update(folders=folders, jobs=batch.from_pairs(pairs, self.p))
+            if self.data.get('fx_folder'):
+                data['fx_folder'] = self.data['fx_folder']
             for job in data['jobs']:
                 job['project']['output_dir'] = self.out.get().strip()
             data['index'] = next((i for i, item in enumerate(data['jobs']) if not item['error']), 0)
@@ -866,12 +974,13 @@ class StoryEditor(ttk.Frame):
         self.running = value
         self.app.set_rendering(value)
         for w in (self.scan_button, self.new_button, self.open_button, self.share_button,
-                  self.motion_button, self.photo_browse, self.enqueue,
+                  self.motion_button, self.photo_browse, self.enqueue, self.fx_entry, self.fx_browse,
                   self.render_button, self.trial_button, self.selected_button, self.preview.play,
                   self.preview.jump_button, *self.folder_controls):
             w.config(state='disabled' if value else 'normal')
         self.stop_button.config(state='normal' if value else 'disabled')
         self.group_queue.busy(value)
+        self._sync_subtitle_scope()
         self._sync_photo_motion()
         self._sync_effect()
         self._select()

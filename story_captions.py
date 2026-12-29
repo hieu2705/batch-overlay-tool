@@ -1,14 +1,19 @@
 """Editable text/timing imports and styled libass tracks for the story editor."""
 from html import unescape
+from functools import lru_cache
 import math
+import os
 from pathlib import Path
 import re
+import unicodedata
+
+from PIL import ImageFont
 
 
 def default_style():
-    return dict(font='Arial', size=56, bold=False, color='#FFFF00',
+    return dict(font='Calibri', size=56, bold=False, color='#FFFF00',
                 outline=2, outline_color='#000000', box_color='#000000',
-                box_opacity=53, padding=30, width=50, x=51, y=85, delay=0)
+                box_opacity=53, padding=30, width=50, x=51, y=85, delay=0, two_lines=True)
 
 
 def _number(value, field, lo=0, hi=math.inf):
@@ -36,6 +41,8 @@ def validate_style(style):
             raise ValueError('Màu phụ đề phải có dạng #RRGGBB.')
     if not isinstance(result['bold'], bool):
         raise ValueError('Thông số chữ đậm không hợp lệ.')
+    if not isinstance(result['two_lines'], bool):
+        raise ValueError('Thông số giới hạn dòng phụ đề không hợp lệ.')
     for key, label, lo, hi in (
             ('size', 'cỡ chữ', 1, 1080), ('outline', 'viền chữ', 0, 1080),
             ('box_opacity', 'độ đậm nền', 0, 100), ('padding', 'đệm nền', 0, 1080),
@@ -169,6 +176,103 @@ def _color(rgb, opacity=100):
     return f'&H{alpha:02X}{rgb[5:]}{rgb[3:5]}{rgb[1:3]}'
 
 
+@lru_cache(maxsize=1)
+def _installed_fonts():
+    """Map family names to installed files. Project strings are never font paths."""
+    result = {}
+    if os.name == 'nt':
+        import winreg
+        folder = Path(os.environ['WINDIR']) / 'Fonts'
+        for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+            try:
+                with winreg.OpenKey(hive, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts') as key:
+                    for i in range(winreg.QueryInfoKey(key)[1]):
+                        name, file, kind = winreg.EnumValue(key, i)
+                        if kind != winreg.REG_SZ or not file.lower().endswith(('.ttf', '.ttc', '.otf')):
+                            continue
+                        name = re.sub(r'\s*\((TrueType|OpenType)\)$', '', name, flags=re.I)
+                        for alias in name.casefold().split(' & '):
+                            result[alias.removesuffix(' regular')] = str(folder / file)
+            except OSError:
+                continue
+    return result
+
+
+def _measure_text(style):
+    """Estimate libass advances in script pixels once per distinct character."""
+    fonts = _installed_fonts()
+    family = style['font'].casefold()
+    preferred = family + ' bold' if style['bold'] else family
+    font = None
+    for name in (preferred, family, 'arial bold' if style['bold'] else 'arial', 'arial'):
+        if name in fonts:
+            try:
+                font = ImageFont.truetype(fonts[name], 512, layout_engine=ImageFont.Layout.BASIC)
+                break
+            except (OSError, ValueError):
+                continue
+    if font is None:
+        font = ImageFont.load_default(size=512)
+    scale = style['size'] / sum(font.getmetrics())
+    if style['bold'] and preferred not in fonts:
+        scale *= 1.08
+
+    @lru_cache(maxsize=2048)
+    def advance(ch):
+        if unicodedata.combining(ch):
+            return 0
+        width = font.getlength(ch) * scale
+        # A fallback CJK glyph may be wider than the primary font's missing glyph.
+        if unicodedata.east_asian_width(ch) in ('W', 'F'):
+            width = max(width, style['size'])
+        return width
+
+    return advance
+
+
+def _fit_lines(text, advance, limit, size):
+    """Retain deliberate breaks when they fit, otherwise balance at a word boundary."""
+    lines = text.splitlines()
+    if len(lines) <= 2 and all(sum(map(advance, line)) <= limit for line in lines):
+        return text, size
+    flat = ' '.join(lines)
+    widths = [0.]
+    for ch in flat:
+        widths.append(widths[-1] + advance(ch))
+    if widths[-1] <= limit:
+        return flat, size
+    # Try normal word boundaries first. A string without spaces may be CJK or a URL.
+    edges = [(m.start(), m.end()) for m in re.finditer(r'\s+', flat)]
+    if not edges:
+        edges = [(i, i) for i in range(1, len(flat)) if not unicodedata.combining(flat[i])
+                 and flat[i] not in ('\u200d', '\ufe0f') and flat[i-1] != '\u200d']
+    widest = widths[-1]
+    if edges:
+        widest, left, right = min((max(widths[i], widths[-1]-widths[j]), i, j) for i, j in edges)
+        flat = flat[:left] + '\n' + flat[right:]
+    return flat, min(size, size * limit / max(1, widest))
+
+
+def _visible_cues(cues):
+    """Compose overlaps as a single caption, without changing the editable timings."""
+    if all(a['end'] <= b['start'] for a, b in zip(cues, cues[1:])):
+        yield from cues
+        return
+    edges = []
+    for i, cue in enumerate(cues):
+        edges.extend(((cue['start'], True, i), (cue['end'], False, i)))
+    active = {}
+    previous = 0
+    for t, start, i in sorted(edges):
+        if t > previous and active:
+            yield dict(start=previous, end=t, text='\n'.join(active.values()))
+        if start:
+            active[i] = cues[i]['text']
+        else:
+            del active[i]
+        previous = t
+
+
 def write_ass(path, cues, style, width, height, offset=0.0):
     """Place text in a 1080-unit coordinate space shared by preview and export."""
     s = validate_style(style)
@@ -185,7 +289,7 @@ def write_ass(path, cues, style, width, height, offset=0.0):
 ScriptType: v4.00+
 PlayResX: {w}
 PlayResY: {h}
-WrapStyle: 1
+WrapStyle: {2 if s['two_lines'] else 1}
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
@@ -196,13 +300,35 @@ Style: Cap,{s['font']},{s['size']},{fill},{fill},{outline},{box},{-int(s['bold']
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events = [header]
-    for cue in validate_cues(cues):
+    rows = validate_cues(cues)
+    if s['two_lines'] and rows:
+        advance = _measure_text(s)
+        # Leave space for the stroke and fitted background at the frame edges.
+        edge = 2 * (min(x, w - x) - s['padding'] - s['outline'])
+        limit = max(1, min(w * s['width'] / 100, max(edge, w * .05)) * .985)
+        rows = _visible_cues(rows)
+    last_end = 0
+    for cue in rows:
         if cue['end'] + shift <= 0:
             continue
         start = max(0, round((cue['start'] + shift)*100))
-        end = max(start+1, round((cue['end'] + shift)*100))
+        end = round((cue['end'] + shift)*100)
+        if s['two_lines']:
+            # ASS timestamps have centisecond precision. A rounding error at a
+            # seek boundary must not resurrect an expired cue over the next one.
+            if end <= 0 and cue['start'] + shift < 0:
+                continue
+            start = max(start, last_end)
+        end = max(start+1, end)
+        last_end = end
         # No ASS override blocks or control escapes supplied by the project.
-        text = cue['text'].translate(_ASS_TEXT)
+        text = cue['text']
+        resize = ''
+        if s['two_lines']:
+            text, size = _fit_lines(text, advance, limit, s['size'])
+            if size < s['size']:
+                resize = f'\\fs{max(1, size):.2f}'
+        text = text.translate(_ASS_TEXT)
         events.append(f'Dialogue: 0,{_timestamp(start, True)},{_timestamp(end, True)},Cap,,0,0,0,,'
-                      f'{{\\pos({x},{y})}}{text}\n')
+                      f'{{\\pos({x},{y}){resize}}}{text}\n')
     Path(path).write_text(''.join(events), encoding='utf-8-sig')

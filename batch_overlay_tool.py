@@ -20,6 +20,7 @@ import time
 import queue
 import random
 import shutil
+import filecmp
 import base64
 import threading
 import tempfile
@@ -42,6 +43,7 @@ try:
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox, colorchooser, simpledialog
     import update_ui
+    from ui_fonts import configure_fonts, ui_font
 except ImportError:  # chỉ để import được phần core khi test
     tk = None
 
@@ -255,9 +257,12 @@ FFMPEG = find_bin('ffmpeg')
 FFPROBE = find_bin('ffprobe')
 
 
+def default_config():
+    return dict(DEFAULTS, theme='dark', queue=[], folder_settings={})
+
+
 def load_config():
-    cfg = dict(DEFAULTS)
-    cfg.update(theme='dark', queue=[])
+    cfg = default_config()
     try:
         with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
             cfg.update(json.load(f))
@@ -273,6 +278,65 @@ def load_config():
         if not valid_trim_seconds(cfg.get(key)):
             cfg[key] = DEFAULTS[key]
     return cfg
+
+
+def reset_on_exit(directory, config_path, story=None):
+    """Reset just the three working files, preserving one backup of each changed file."""
+    import story_batch as batch
+    from story_groups import save_queue
+    from story_render import save_json
+
+    root = Path(directory)
+    config = Path(config_path)
+    project = root / 'batch_overlay_story.json'
+    queue_path = root / 'batch_overlay_story_queue.json'
+    backup = root / 'Phien-truoc'
+    # Stage the defaults first. Never scan or modify media folders or saved projects.
+    with tempfile.TemporaryDirectory(dir=root, prefix='.reset_') as tmp:
+        stage = Path(tmp)
+        # Tk stores some integer defaults as floats. An idle open/close must not
+        # overwrite the last useful backup just because 100 became 100.0.
+        try:
+            unchanged = json.loads(config.read_text(encoding='utf-8-sig')) == default_config()
+        except (ValueError, FileNotFoundError):
+            unchanged = False
+        if not unchanged:
+            save_json(default_config(), stage / config.name)
+        if project.is_file():
+            if story is not None:
+                motions = story.p['motions']
+            else:
+                # The editor is lazy. Closing from mode 1 must reset mode 2 too.
+                try:
+                    data = batch.read_session(project)
+                    motions = data['jobs'][data['index']]['project']['motions']
+                except ValueError:
+                    motions = ()  # Keep the unreadable file in the backup.
+            batch.save_session(batch.session(motions), stage / project.name)
+        if queue_path.is_file():
+            save_queue([], stage / queue_path.name)
+
+        changed = []
+        for target in (config, project, queue_path):
+            fresh = stage / target.name
+            if not target.is_file() or not fresh.is_file() or filecmp.cmp(target, fresh, shallow=False):
+                continue
+            backup.mkdir(exist_ok=True)
+            name = 'Lam-anh.story.json' if target == project else target.name
+            # Finish all backups before touching the live files.
+            copy = stage / (name + '.backup')
+            shutil.copyfile(target, copy)
+            os.replace(copy, backup / name)
+            changed.append((target, backup / name))
+        replaced = []
+        try:
+            for target, saved in changed:
+                os.replace(stage / target.name, target)
+                replaced.append((target, saved))
+        except OSError:
+            for target, saved in reversed(replaced):
+                os.replace(saved, target)
+            raise
 
 
 def valid_trim_seconds(value):
@@ -1697,6 +1761,7 @@ if tk is not None:
 
         def __init__(self):
             super().__init__()
+            configure_fonts(self)
             self.title(f"Batch Overlay Tool v{updater.CURRENT_VERSION} - Làm oppa video và Làm ảnh")
             self.story = None
             self.story_mode = False
@@ -2000,6 +2065,8 @@ if tk is not None:
             self.story_mode_btn = ttk.Button(modes, text="2 · Làm ảnh",
                                              command=lambda: self.switch_mode(True))
             self.story_mode_btn.pack(side='left', padx=6)
+            ttk.Label(modes, text="Thoát sẽ đặt lại cả hai chế độ", style='Muted.TLabel').pack(
+                side='left', padx=8)
             self.lbl_gpu = ttk.Label(bar, text="Đang dò GPU...", style='Muted.TLabel', width=35, anchor='e')
             self.lbl_gpu.grid(row=0, column=1, sticky='ew', padx=10)
             self.btn_theme = ttk.Button(bar, text="", width=9, command=self.toggle_theme)
@@ -2046,7 +2113,7 @@ if tk is not None:
             self.it_fx = self.cv.create_image(0, 0, anchor='center')
             self.it_box = self.cv.create_rectangle(0, 0, 0, 0, outline='#00e5ff', width=2, dash=(5, 3))
             self.it_msg = self.cv.create_text(10, 10, anchor='nw', fill='#ffcc00',
-                                              font=('Segoe UI', 10), text='')
+                                              font=ui_font(10), text='')
             self.cv.bind('<ButtonPress-1>', self.on_press)
             self.cv.bind('<B1-Motion>', self.on_drag)
             self.cv.bind('<ButtonRelease-1>', self.on_release)
@@ -2165,7 +2232,7 @@ if tk is not None:
                                             ("－ Xoá", self.q_remove),
                                             ("↑", lambda: self.q_move(-1)),
                                             ("↓", lambda: self.q_move(+1)))):
-                button = ttk.Button(fq, text=txt, command=cmd, width=(22 if i == 1 else 14 if i < 3 else 3))
+                button = ttk.Button(fq, text=txt, command=cmd, width=(14, 22, 9, 3, 3)[i])
                 button.grid(row=1, column=i, padx=3, pady=(0, 6))
                 if i >= 2:
                     self.single_queue_buttons.append(button)
@@ -2554,7 +2621,7 @@ if tk is not None:
             self.theme = mode
             self.cfg['theme'] = mode
             st = self.style
-            bold = ('Segoe UI', 9, 'bold')
+            bold = ui_font(10, 'bold')
             self.configure(bg=c['bg'])
             st.configure('.', background=c['bg'], foreground=c['fg'], fieldbackground=c['field'],
                          bordercolor=c['border'], lightcolor=c['bg'], darkcolor=c['bg'],
@@ -2569,7 +2636,7 @@ if tk is not None:
             st.map('TButton', background=[('active', c['sel']), ('disabled', c['trough'])],
                    foreground=[('disabled', c['muted'])])
             st.configure('Accent.TButton', background=c['accent'], foreground='#ffffff',
-                         font=('Segoe UI', 10, 'bold'), padding=7)
+                         font=ui_font(10, 'bold'), padding=7)
             st.map('Accent.TButton', background=[('active', c['accent']), ('disabled', c['trough'])],
                    foreground=[('disabled', c['muted'])])
             for w in ('TCheckbutton', 'TRadiobutton'):
@@ -4192,41 +4259,60 @@ if tk is not None:
             if self.rendering:
                 self.lbl_status.config(text="Đang dừng...")
 
-        def activate_update(self, new_exe):
-            if self.rendering or not self.finish_trim_edit():
-                raise RuntimeError('Hãy dừng render và kiểm tra lại số giây cắt.')
+        def _save_workspace(self):
+            if not self.finish_trim_edit():
+                raise RuntimeError('Hãy kiểm tra lại số giây cắt.')
             self.capture_folder_settings()
             self.cfg.update(self.get_params())
             self.cfg['theme'] = self.theme
             if not self.persist_folder_settings():
                 raise RuntimeError('Không lưu được cấu hình hiện tại.')
-            if self.story and not self.story.persist():
-                raise RuntimeError('Không lưu được dự án Làm ảnh.')
+            if self.story:
+                if not self.story.persist():
+                    raise RuntimeError('Không lưu được dự án Làm ảnh.')
+                groups = self.story.group_queue
+                if groups.save_error:
+                    groups._checkpoint()
+                    if groups.save_error:
+                        raise RuntimeError(groups.save_error)
+
+        def activate_update(self, new_exe):
+            if self.rendering or (self.story and self.story.running):
+                raise RuntimeError('Hãy dừng render trước khi cập nhật.')
+            self._save_workspace()
             updater.activate(APP_DIR, new_exe)
-            self.on_close()
+            self._shutdown()
 
         def on_close(self):
             if self.update_busy:
                 update_ui.open_updates(self)
                 return
+            if self.rendering or (self.story and self.story.running):
+                messagebox.showinfo('Đang xuất video', 'Bấm Dừng hoặc chờ xuất xong trước khi đóng tool.', parent=self)
+                return
+            try:
+                self._save_workspace()
+                reset_on_exit(APP_DIR, CONFIG_PATH, self.story)
+            except (RuntimeError, ValueError, OSError, tk.TclError) as exc:
+                if not messagebox.askyesno('Chưa đặt lại được phiên', f'{exc}\n\n'
+                        'Chọn Không để kiểm tra và lưu lại. Vẫn thoát khi chưa đặt lại?',
+                        default='no', parent=self):
+                    return
+            self._shutdown()
+
+        def _shutdown(self):
+            self._closing = True
+            for token in self.timers.values():
+                self.after_cancel(token)
+            self.timers.clear()
+            if self.folder_save_timer:
+                self.after_cancel(self.folder_save_timer)
             if self.story:
-                if self.story.running:
-                    messagebox.showinfo('Đang xuất video', 'Bấm Dừng hoặc chờ xuất xong trước khi đóng tool.', parent=self)
-                    return
-                if not self.story.persist() and not messagebox.askyesno(
-                        'Chưa lưu dự án', 'Không tự lưu được dự án Làm ảnh. Vẫn thoát?', default='no', parent=self):
-                    return
+                self.story._cancel_scan()
                 self.story.preview.cancel()
             update_ui.stop_updates(self)
-            self.finish_trim_edit()
             self.pause_preview()
-            self.capture_folder_settings(persist=True)
-            self.cfg.update(self.get_params())
-            self.cfg['queue'] = list(self.queue)
-            self.cfg['theme'] = self.theme
-            save_config(self.cfg)
             self.stop_render()
-            self._closing = True
             if self._poll_timer is not None:
                 self.after_cancel(self._poll_timer)
             self.destroy()
@@ -4264,11 +4350,21 @@ if __name__ == '__main__':
         try:
             root = tk.Tk()
             root.withdraw()
+            configure_fonts(root)
             sample = ImageTk.PhotoImage(Image.new('RGB', (8,8)), master=root)
             from story_ui import StoryEditor
+            from story_captions import write_ass
+            import story_batch
+            import story_groups
             import tempfile
             with tempfile.TemporaryDirectory() as directory:
                 editor = StoryEditor(root, directory, FFMPEG, FFPROBE, encoder_args)
+                track = os.path.join(directory, 'check.ass')
+                write_ass(track, [dict(start=0, end=1, text='Thử phụ đề\ntrên ba dòng\nvới nội dung dài hơn khung')],
+                          dict(width=25), 1280, 720)
+                with open(track, encoding='utf-8-sig') as stream:
+                    if stream.read().count(r'\N') != 1 or not editor.subs.get()['style']['two_lines']:
+                        raise RuntimeError('Subtitle wrapping check failed.')
                 if not editor.persist():
                     raise RuntimeError('Story project could not be saved.')
                 editor.tabs.select(editor.group_queue)
@@ -4276,6 +4372,20 @@ if __name__ == '__main__':
                 if not editor.group_queue.pane.grid_info() or editor.single_bar.grid_info():
                     raise RuntimeError('Folder queue did not open.')
                 editor.tabs.select(editor.source)
+                temp = Path(directory)
+                config = temp / 'batch_overlay_tool_config.json'
+                config.write_text(json.dumps({'queue': [directory]}), encoding='utf-8')
+                editor.p['source'] = str(temp / '001.mp4')
+                editor.p['subtitles']['style']['font'] = 'Arial'
+                story_batch.save_session(editor.data, editor.autosave)
+                group = story_groups.capture(editor.data, temp / 'output')
+                story_groups.save_queue([group], editor.group_queue.path)
+                reset_on_exit(temp, config, editor)
+                blank = story_batch.read_session(editor.autosave)['jobs'][0]['project']
+                if (json.loads(config.read_text(encoding='utf-8')) != default_config()
+                        or story_groups.read_queue(editor.group_queue.path) or blank['source']
+                        or blank['subtitles']['style']['font'] != 'Calibri'):
+                    raise RuntimeError('Workspace reset check failed.')
             root.update()
             root.destroy()
             for binary in (FFMPEG, FFPROBE):
@@ -4284,7 +4394,9 @@ if __name__ == '__main__':
                 subprocess.run([binary, '-version'], capture_output=True, creationflags=NOWIN, check=True, timeout=10)
             report = {'ok': True, 'version': updater.CURRENT_VERSION, 'app_dir': APP_DIR,
                       'ffmpeg': FFMPEG, 'ffprobe': FFPROBE, 'story_editor': True,
-                      'folder_profiles': True, 'story_queue': True,
+                      'folder_profiles': True, 'story_queue': True, 'two_line_captions': True,
+                      'reset_on_exit': True, 'caption_font': blank['subtitles']['style']['font'],
+                      'ui_font': ui_font(10)[0],
                       'python_bundled': bool(getattr(sys, 'frozen', False))}
         except Exception as exc:
             report['error'] = str(exc)

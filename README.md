@@ -1,12 +1,16 @@
 # Batch Overlay Tool
 
-Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.25, **Làm ảnh** cho phép xếp nhiều bộ thư mục vào hàng đợi và chạy lần lượt từng bộ.
+Ứng dụng Windows 64 bit để ghép video theo thư mục hoặc dựng video từ ảnh, tiếng nguồn, hiệu ứng và phụ đề. Từ v5.27, giao diện và phụ đề của dự án mới dùng phông Calibri.
 
 **[Tải bản Windows mới nhất](https://github.com/hieu2705/batch-overlay-tool/releases/latest/download/BatchOverlayTool-Windows-x64.zip)** · [Xem các phiên bản](https://github.com/hieu2705/batch-overlay-tool/releases) · [Hướng dẫn chi tiết](HUONG_DAN.txt)
 
 ## Bắt đầu
 
 Tải `BatchOverlayTool-Windows-x64.zip`, giải nén toàn bộ vào một thư mục có quyền ghi rồi chạy `BatchOverlayTool.exe`. Bản Windows đã kèm Python và FFmpeg. Chọn chế độ ở đầu cửa sổ.
+
+**Khi thoát bình thường**, tool đặt lại cả hai chế độ về mặc định và làm trống cả hai hàng đợi. Chuyển tab hoặc khởi động lại để cài cập nhật vẫn giữ phiên. Hãy dùng **Lưu bộ mới** hoặc **Lưu dự án…** trước khi thoát nếu muốn làm tiếp. Các tệp đã lưu riêng, video đã xuất và tệp nguồn vẫn còn nguyên.
+
+Tool giữ một bản sao gần nhất cho mỗi tệp làm việc đã thay đổi trong thư mục `Phien-truoc` cạnh ứng dụng. Có thể dùng **Mở dự án…** để mở `Lam-anh.story.json`. Bản sao có thể được thay thế vào lần thoát sau.
 
 ## 1 · Làm oppa video
 
@@ -23,7 +27,7 @@ Trong **Âm thanh & xuất**, chọn **Tự động (ưu tiên GPU)** hoặc **N
 1. Trong **Nguồn**, chọn video, ảnh và phụ đề nếu có. Mặc định ảnh phủ khung hình, video cung cấp tiếng và thời lượng. Bật lớp **Hình video nguồn** nếu muốn thấy hình của video.
 2. Chọn hoặc dán đường dẫn thư mục video, ảnh và phụ đề. Khi đủ ba thư mục, tool tự ghép theo số đầu tên và hiện hình đầu tiên sẵn sàng. Ví dụ `001 - Tập 6.mp4`, `1.jpg` và `001 - Tập 6.pt.srt` tạo thành một dòng. Nếu phụ đề nằm cùng video, chọn cùng thư mục cho cả hai ô. Dùng **Quét lại** khi thêm tệp vào thư mục hoặc khi không dùng phụ đề. Nếu đang chỉnh dự án khác, bạn có thể lưu hoặc hủy trước khi thay danh sách.
    - Ở hàng **Effects**, chọn chuyển động có sẵn hoặc bấm **Chọn .prfpset…**. Nút **Nhập Effects (.prfpset)…** trên thanh công cụ cũng áp dụng cho ảnh nền và mở phần chỉnh chuyển động. **Áp dụng cho mọi ảnh** chỉ sao chép chuyển động, tốc độ, độ lắc và mức zoom.
-   - Ở hàng **MP4 / PNG**, bấm **+ Thêm hiệu ứng…** để phủ video hoặc ảnh lên khung hình. Dùng **Chọn nhanh…** để đổi tệp trong cùng thư mục. Video hiệu ứng tự lặp và tắt tiếng.
+   - Ở hàng **MP4 / PNG**, bấm **Chọn file…** để phủ video hoặc ảnh lên khung hình. Có thể chọn **Thư mục FX** rồi chọn file trong danh sách bên dưới. Video hiệu ứng tự lặp và tắt tiếng.
    - Khi bật **Xóa phông xanh**, tool tự khử viền xanh trên lớp hiệu ứng có màu cần xóa là `#00FF00`, giúp tuyết giữ màu trắng. Bỏ chọn nếu tệp đã có nền trong suốt. Bấm **Chỉnh…** ở hàng **MP4 / PNG** để chỉnh ngưỡng và độ mềm viền.
    - **Áp dụng lớp phủ cho tất cả** chỉ sao chép lớp phủ. **Bỏ** gỡ lớp phủ ở dòng hiện tại.
 3. Trong **Lớp & hiệu ứng**, chọn lớp rồi kéo trên hình để di chuyển, lăn chuột để đổi cỡ. Hai lớp **Góc trên phải** và **Góc dưới trái** cần ảnh hoặc video hiệu ứng của bạn. Có thể dùng PNG trong suốt hoặc xóa phông trong **Màu và phông**.
@@ -35,6 +39,12 @@ Trong **Chuyển động**, chọn mẫu có sẵn hoặc **Nhập .prfpset…**
 
 **Lưu dự án…** tạo tệp `.story.json` chứa thiết lập, đường dẫn và phụ đề. Giữ tệp nguồn tại chỗ để **Mở dự án…** và chỉnh tiếp. Kiểm tra đường dẫn và nội dung phụ đề trước khi chia sẻ dự án.
 
+### Phụ đề cho nhiều video
+
+Trong **Phụ đề → Kiểu chữ và vị trí**, chọn phông khác nếu muốn. Dự án cũ giữ phông đã lưu. **Tối đa 2 dòng** mặc định bật. Khi xem trước và xuất video, tool cân lại những dòng quá dài, sau đó giảm cỡ chữ riêng cho câu vẫn chưa vừa. Tệp SRT và nội dung trong bảng giữ nguyên. Bỏ chọn để dùng cách xuống dòng cũ.
+
+Bấm **Áp dụng phụ đề cho tất cả** để sao chép trạng thái hiển thị, giới hạn dòng, phông, màu, viền, nền, vị trí và độ dịch cho bộ đang mở. Mỗi video giữ lời thoại và mốc thời gian riêng. Tích thêm **Cả các bộ trong hàng đợi** nếu muốn cập nhật cả các bộ đã xếp.
+
 ### Render lần lượt các bộ thư mục
 
 1. Chỉnh một dòng mẫu rồi mở **Hàng đợi → + Thêm nhiều bộ…**. Chọn thư mục cha chứa các bộ như `T18`, `T19`, `T20`. Chọn nhiều bộ bằng Ctrl hoặc Shift. Mỗi bộ dùng bố cục, hiệu ứng và thiết lập xuất của dòng mẫu, tự ghép tệp theo số và lưu riêng vào `clip` trong bộ đó.
@@ -42,7 +52,9 @@ Trong **Chuyển động**, chọn mẫu có sẵn hoặc **Nhập .prfpset…**
 3. Muốn giữ các chỉnh sửa riêng cho từng video, dùng **Nguồn → + Xếp hàng bộ này**. Bạn có thể nhấp đúp một bộ để sửa, rồi xếp lại và xác nhận thay bộ đó. Thao tác này đặt lại tiến độ của bộ. Dùng **Đổi…** để chọn nơi lưu riêng cho từng bộ.
 4. Sắp xếp bằng **Lên** và **Xuống**, sau đó bấm **RENDER HÀNG ĐỢI** hoặc **Render đã chọn**. Tool chờ cả bộ hoàn tất mới chạy bộ tiếp theo. Trong cùng một bộ, có thể xuất song song với NVENC hoặc chọn **Từng video**.
 
-Hàng đợi tự lưu riêng trên máy. Sau khi **Dừng** hoặc mở lại tool, bấm render để tiếp tục. Mặc định tool bỏ qua video đã xuất xong từ hàng đợi này nếu tệp vẫn còn tại nơi lưu. Tệp trùng tên được giữ nguyên, video mới có thêm số ở cuối tên.
+Nhấp đúp ô **Hiệu ứng** để chọn file MP4 hoặc PNG riêng cho một bộ. Để nhiều bộ dùng cùng file, giữ Ctrl hoặc Shift khi chọn rồi bấm **Chọn file…** bên phải. Các video đã có lớp phủ sẽ giữ thiết lập xóa phông, vị trí và độ mờ của mình.
+
+Sau khi **Dừng**, bấm render để tiếp tục trong cùng phiên. Mặc định tool bỏ qua video đã xuất xong từ hàng đợi này nếu tệp vẫn còn tại nơi lưu. Khi đổi tệp hiệu ứng hoặc kiểu phụ đề trong hàng đợi, các dòng có thay đổi sẽ được xuất lại ở lần chạy tiếp theo. Tệp trùng tên được giữ nguyên, video mới có thêm số ở cuối tên.
 
 ### Dùng chung hiệu ứng phông xanh
 

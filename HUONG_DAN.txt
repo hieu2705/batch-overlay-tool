@@ -1,4 +1,4 @@
-BATCH OVERLAY TOOL v5.25 CHO WINDOWS 64 BIT
+BATCH OVERLAY TOOL v5.27 CHO WINDOWS 64 BIT
 
 DÙNG LẦN ĐẦU
 
@@ -6,6 +6,19 @@ Giải nén toàn bộ BatchOverlayTool-Windows-x64.zip vào thư mục có
 quyền ghi. Mở BatchOverlayTool.exe trong thư mục BatchOverlayTool.
 Luôn giữ các thư mục _internal, ffmpeg và licenses bên cạnh file EXE.
 Chọn một trong hai chế độ ở đầu cửa sổ.
+
+THOÁT VÀ MỞ LẠI
+
+Khi thoát bình thường, cả hai chế độ trở về mặc định. Hai hàng đợi,
+đường dẫn và các thiết lập đang chọn sẽ được đặt lại. Hãy bấm
+“Lưu bộ mới” hoặc “Lưu dự án…” nếu cần dùng lại. Tool giữ các bộ
+đã lưu, tệp dự án riêng, tệp nguồn và video đã xuất.
+
+Chuyển tab hay khởi động lại để cài cập nhật vẫn giữ phiên đang làm.
+Nếu đang xuất video, hãy bấm Dừng hoặc chờ xuất xong trước khi thoát.
+Trong thư mục Phien-truoc cạnh tool có bản sao gần nhất của từng tệp
+làm việc đã thay đổi. Có thể dùng “Mở dự án…” để mở Lam-anh.story.json.
+Bản sao có thể được thay thế vào lần thoát sau.
 
 1 · Làm oppa video
 
@@ -57,15 +70,18 @@ RENDER NHIỀU BỘ THƯ MỤC
 4. Dùng Lên hoặc Xuống để đổi thứ tự. Nếu thiếu ảnh hoặc phụ đề,
    bổ sung tệp vào thư mục đã chọn rồi bấm “Ghép lại tệp thiếu”.
    Chọn một video ở bảng bên phải để xem thông tin và lỗi của dòng đó.
+   Nhấp đúp ô “Hiệu ứng” của một bộ để chọn file MP4 hoặc PNG riêng.
+   Hoặc chọn bộ rồi bấm “Chọn file…” ở hàng “Hiệu ứng” bên phải.
+   Ctrl và Shift cho phép chọn nhiều bộ dùng chung một tệp. Tool giữ
+   vị trí và thiết lập xóa phông riêng của các lớp phủ đã có.
 5. Bấm “RENDER HÀNG ĐỢI” hoặc chọn vài bộ rồi bấm “Render đã chọn”.
    Tool chạy hết một bộ mới sang bộ sau. Trong mỗi bộ, có thể chọn
    Tự động để dùng NVENC hoặc Từng video để chỉ xuất một video mỗi lần.
 
-Bấm Dừng để ngắt lượt chạy. Mở lại tool và bấm render với “Bỏ qua
-video đã xuất xong trong hàng đợi này” để tiếp tục. Chỉ bỏ qua video
-đã xuất thành công từ hàng đợi và còn tệp ở nơi lưu. Nếu trùng tên
-với tệp cũ, tool thêm số vào tên mới. Hàng đợi tự lưu riêng trên máy.
-Mở lại tool không tự render.
+Bấm Dừng để ngắt lượt chạy. Trong cùng phiên, bấm render với “Bỏ qua
+video đã xuất xong trong hàng đợi này” để tiếp tục. Tool chỉ bỏ qua
+video đã xuất thành công từ hàng đợi và còn tệp ở nơi lưu. Nếu trùng
+tên với tệp cũ, tool thêm số vào tên mới.
 
 TĂNG TỐC TRÊN NVIDIA
 
@@ -112,9 +128,10 @@ CHUYỂN ĐỘNG ẢNH TRONG TAB NGUỒN
 
 THÊM LỚP PHỦ TRONG TAB NGUỒN
 
-• Chọn dòng, bấm “+ Thêm hiệu ứng…” ở hàng “MP4 / PNG” để chọn
-  video hoặc ảnh. Bấm “Đổi hiệu ứng…” để chọn tệp khác hoặc dùng
-  “Chọn nhanh…” để đổi tệp trong cùng thư mục.
+• Chọn dòng và bấm “Chọn file…” ở hàng “MP4 / PNG”. Cũng có thể
+  chọn thư mục hiệu ứng trong ô “Thư mục FX” rồi chọn file trong
+  danh sách bên dưới. Danh sách quét lại mỗi lần mở. Đổi thư mục
+  không thay hiệu ứng đang dùng cho đến khi bạn chọn một file.
 • Mặc định lớp phủ kín khung hình. Video hiệu ứng tự lặp và tắt
   tiếng. Tool giữ tiếng của video nguồn.
 • Bật “Xóa phông xanh” để xóa nền xanh lá. Khi màu cần xóa trên
@@ -163,6 +180,17 @@ CHỈNH TỪNG DÒNG
   Nhấp đúp để sửa chữ và thời gian. Vào “Kiểu chữ và vị trí”
   để chỉnh phông, màu, viền và nền. Khi mở tab “Phụ đề”, thao tác
   kéo và lăn chuột trên hình sẽ chỉnh vị trí và cỡ chữ.
+• Giao diện và phụ đề mới dùng Calibri. Dự án cũ giữ phông đã lưu.
+• Mặc định “Tối đa 2 dòng” được bật, kể cả khi mở dự án cũ. Câu
+  ngắn có thể chỉ dùng một dòng. Tool cân lại dòng và giảm cỡ chữ
+  riêng cho câu dài khi cần. Bỏ chọn để dùng cách xuống dòng cũ.
+  Bảng phụ đề và tệp SRT vẫn giữ cách xuống dòng của bạn.
+• “Áp dụng phụ đề cho tất cả” chép kiểu chữ, màu, viền, nền, vị trí,
+  độ dịch thời gian, giới hạn dòng và trạng thái hiện phụ đề cho
+  cả bộ đang chỉnh. Từng video giữ nguyên nội dung và mốc thời gian
+  riêng. Tích “Cả các bộ trong hàng đợi” nếu muốn áp dụng cho các
+  bộ đã xếp. Khi đổi hiệu ứng hoặc phụ đề trong hàng đợi, các dòng
+  có thay đổi sẽ được xuất lại ở lần chạy kế tiếp. Tệp cũ được giữ.
 • Trong “Âm thanh & xuất”, đặt mức cắt, âm lượng, độ phân giải và
   tốc độ khung hình. Nếu cắt 5 giây đầu và phụ đề tính theo video
   gốc, nhập -5 ở “Dịch thời gian (s)”. Độ dịch chỉ áp dụng khi xem
@@ -187,7 +215,7 @@ XEM THỬ, DÙNG CHUNG BỐ CỤC VÀ XUẤT
 
 LƯU DỰ ÁN VÀ CHIA SẺ
 
-Tool tự lưu phiên đang làm trên máy. Bấm “Lưu dự án…” để tạo tệp
+Trước khi thoát, bấm “Lưu dự án…” để tạo tệp
 .story.json riêng và “Mở dự án…” để làm tiếp. Tệp lưu cài đặt, nội
 dung phụ đề và đường dẫn. Giữ nguyên vị trí tệp gốc vì ảnh, video
 và âm thanh không được đóng gói vào dự án. Kiểm tra đường dẫn và

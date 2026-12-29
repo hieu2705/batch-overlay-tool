@@ -86,6 +86,66 @@ class StoryBatchTests(unittest.TestCase):
             self.assertEqual(p['subtitles']['cues'][0]['text'], text)
             self.assertEqual(batch.problem(row), '')
 
+    def test_share_subtitles_preserves_edited_and_pending_media_and_other_settings(self):
+        data = self.scan()
+        data['jobs'].append(batch.job())
+        data['index'] = 1
+        edited, active, pending = data['jobs']
+        batch.resolve_subtitles(edited)
+        batch.resolve_subtitles(active)
+        cues = edited['project']['subtitles']['cues']
+        cues[0].update(text='Chỉnh riêng', end=.41)
+        edited['project'].update(volume=32, trim_start=1, encoder='cpu')
+        edited['project']['layers'][0].update(scale=140, mirror=True)
+        edited['project']['layers'][2].update(path='hiệu ứng.mp4', opacity=21)
+        pending.update(subtitle='chưa đọc.srt', pending=True, error='Thiếu ảnh')
+        for item in data['jobs']:
+            item['status'] = 'Xong'
+        source = active['project']['subtitles']
+        source['enabled'] = False
+        source['style'].update(font='Tahoma', bold=True, size=48, color='#DDAA11',
+                               x=42, y=76, width=70, delay=-.75, two_lines=False,
+                               extra={'colors': ['#DDAA11']})
+        expected = deepcopy(data)
+        for i in (0, 2):
+            row = expected['jobs'][i]
+            row['status'] = ''
+            row['project']['subtitles'].update(enabled=False, style=deepcopy(source['style']))
+        with patch.object(batch, 'load_cues') as load:
+            batch.share_subtitles(data)
+            load.assert_not_called()
+        self.assertEqual(data, expected)
+        self.assertIs(edited['project']['subtitles']['cues'], cues)
+        edited['project']['subtitles']['style']['delay'] = 10
+        self.assertEqual(source['style']['delay'], -.75)
+        self.assertEqual(pending['project']['subtitles']['style']['delay'], -.75)
+        edited['project']['subtitles']['style']['extra']['colors'].clear()
+        self.assertEqual(source['style']['extra']['colors'], ['#DDAA11'])
+        self.assertEqual(pending['project']['subtitles']['style']['extra']['colors'], ['#DDAA11'])
+
+    def test_share_subtitles_only_invalidates_changed_rows_and_defaults_legacy_style(self):
+        data = self.scan()
+        data['jobs'].extend([batch.job(), batch.job()])
+        active, same, toggled, wrapped = data['jobs']
+        source = active['project']['subtitles']['style']
+        source.pop('two_lines', None)
+        same['project']['subtitles']['style']['two_lines'] = True
+        toggled['project']['subtitles']['enabled'] = False
+        wrapped['project']['subtitles']['style']['two_lines'] = False
+        for item in data['jobs']:
+            item['status'] = 'Xong'
+        before = deepcopy(active)
+        batch.share_subtitles(data)
+        self.assertEqual(active, before)
+        self.assertEqual([r['status'] for r in data['jobs']], ['Xong', 'Xong', '', ''])
+        for row in (same, toggled, wrapped):
+            subs = row['project']['subtitles']
+            self.assertTrue(subs['enabled'])
+            self.assertIs(subs['style']['two_lines'], True)
+            row['status'] = 'Xong'
+        batch.share_subtitles(data)
+        self.assertTrue(all(r['status'] == 'Xong' for r in data['jobs']))
+
     def test_share_photo_motion_preserves_each_rows_edits_and_other_presets(self):
         data = self.scan()
         data['jobs'].append(batch.job())

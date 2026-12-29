@@ -66,6 +66,52 @@ class CaptionTests(unittest.TestCase):
         self.assertNotIn('\\pos(0,0)', text)
         self.assertEqual(sum(line.startswith('Dialogue:') for line in text.splitlines()), 1)
 
+    def test_two_lines_default_without_changing_original_srt(self):
+        self.assertTrue(captions.validate_style({})['two_lines'])
+        with self.assertRaises(ValueError):
+            captions.validate_style({'two_lines': 'yes'})
+        long = 'Một buổi sáng trời xanh\nchúng tôi cùng đi bộ\nqua khu vườn\nđầy hoa và ánh nắng.'
+        cues = [dict(self.row, text=long), dict(start=1, end=2, text='Chào bạn')]
+        captions.write_ass(self.track, cues, dict(width=30), 1280, 720)
+        track = self.track.read_text('utf-8-sig')
+        self.assertIn('WrapStyle: 2', track)
+        events = [line for line in track.splitlines() if line.startswith('Dialogue:')]
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0].count(r'\N'), 1)
+        self.assertIn(r'\fs', events[0])
+        self.assertNotIn(r'\fs', events[1])
+        self.assertNotIn(r'\N', events[1])
+        text = events[0].partition('}')[2].replace(r'\N', ' ')
+        self.assertEqual(text.split(), long.split())
+        self.assertEqual(cues[0]['text'], long)
+        captions.write_ass(self.track, cues, dict(two_lines=False), 1280, 720)
+        legacy = self.track.read_text('utf-8-sig')
+        self.assertIn('WrapStyle: 1', legacy)
+        self.assertIn(long.replace('\n', r'\N'), legacy)
+        srt = self.root/'original.srt'
+        captions.save_srt(srt, cues)
+        self.assertEqual(captions.load_cues(srt), cues)
+
+    def test_overlaps_seek_and_delayed_boundary(self):
+        cues = [dict(start=0, end=.6, text='Dòng một'), dict(start=.4, end=1, text='Dòng hai')]
+        captions.write_ass(self.track, cues, dict(delay=.1), 1280, 720)
+        rows = self.track.read_text('utf-8-sig').split('Dialogue: ')[1:]
+        self.assertEqual(len(rows), 3)
+        self.assertIn(r'Dòng một\NDòng hai', rows[1])
+        self.assertIn('0:00:00.50,0:00:00.70', rows[1])
+        captions.write_ass(self.track, cues, dict(delay=.1), 1280, 720, offset=.7)
+        text = self.track.read_text('utf-8-sig')
+        self.assertNotIn('Dòng một', text)
+        self.assertIn('0:00:00.00,0:00:00.40', text)
+        self.assertIn('Dòng hai', text)
+
+    def test_per_cue_fit_for_portrait_and_unbroken_text(self):
+        raw = '風の音が聞こえる静かな森の小道を歩いています'
+        captions.write_ass(self.track, [dict(self.row, text=raw)], {'bold':True}, 720, 1280)
+        text = self.track.read_text('utf-8-sig').partition('}')[2].strip()
+        self.assertEqual(text.replace(r'\N',''), raw)
+        self.assertEqual(text.count(r'\N'), 1)
+
     @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg unavailable')
     def test_real_libass_frame_timing_box_color_and_wrap(self):
         import numpy as np

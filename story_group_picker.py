@@ -2,6 +2,7 @@
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from ui_fonts import ui_font
 
 import story_groups
 from story_pairs import _CAPTION, _IMAGE, _VIDEO, _files
@@ -56,7 +57,7 @@ class _GroupPicker(tk.Toplevel):
         body.rowconfigure(2, weight=1)
         bar = ttk.Frame(body)
         bar.grid(row=0, column=0, columnspan=2, sticky='ew')
-        ttk.Label(bar, text='Chọn bộ cần thêm', font=('Segoe UI', 11, 'bold')).pack(side='left')
+        ttk.Label(bar, text='Chọn bộ cần thêm', font=ui_font(11, 'bold')).pack(side='left')
         ttk.Button(bar, text='Chọn tất cả', command=self._all).pack(side='right')
         ttk.Checkbutton(bar, text='Ghép phụ đề', variable=self.use_subs,
                         command=self._refresh).pack(side='right', padx=12)
